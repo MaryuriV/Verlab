@@ -522,6 +522,7 @@
               <div class="panel-sub" id="docenteCounter">10 grupos por categoría · cambios guardados automáticamente en Google Sheets.</div>
             </div>
             <div class="group-actions" style="margin-top:0;">
+              <button id="globalUndoBtn" class="btn btn-danger" onclick="undoLastAction()" disabled>↩ Deshacer última acción</button>
               <button class="btn" onclick="selectAllInGrade(true)">Marcar grado</button>
               <button class="btn" onclick="selectAllInGrade(false)">Limpiar</button>
               <a class="btn-sheet sheet-link" style="padding:6px 11px;font-size:12px;" href="https://docs.google.com/spreadsheets/d/1ZWvY7u0w1o41HmLWLLzvNUDC2URnofey0Od0TAyxglE/edit" target="_blank" rel="noopener noreferrer">Abrir Excel</a>
@@ -1429,6 +1430,7 @@ function doPost(e) {
     let highlightedGroupKey = null;
     let pendingCardAfterLogin = null;
     let autoSyncTimer = null;
+    let actionHistory = [];
 
     function loadState() {
       try {
@@ -2139,7 +2141,10 @@ function doPost(e) {
               ? '<div class="inline-quick-panel">' +
                   '<div class="inline-quick-head">' +
                     '<span>⚡ Acciones rápidas (' + selectedInGroup.length + ' seleccionado' + (selectedInGroup.length > 1 ? 's' : '') + ' en ' + escapeHtml(gName) + ')</span>' +
-                    '<button type="button" class="btn" style="padding:3px 8px;font-size:11px;" onclick="clearGroupSelection(\'' + escapeHtml(gName) + '\')">Cerrar</button>' +
+                    '<div style="display:flex;gap:6px;align-items:center;">' +
+                      (actionHistory.length ? '<button type="button" class="btn btn-danger" style="padding:3px 9px;font-size:11px;" onclick="undoLastAction()">↩ Deshacer (' + escapeHtml(actionHistory[actionHistory.length - 1].label.split(' · ')[0]) + ')</button>' : '') +
+                      '<button type="button" class="btn" style="padding:3px 8px;font-size:11px;" onclick="clearGroupSelection(\'' + escapeHtml(gName) + '\')">Cerrar</button>' +
+                    '</div>' +
                   '</div>' +
                   '<div class="quick-grid" style="margin-bottom:6px;">' +
                     '<button class="btn btn-primary" onclick="applyDelta(5, \'Participación asertiva\')">+5 Participación</button>' +
@@ -2178,17 +2183,79 @@ function doPost(e) {
         '<tr><td class="mono">' + escapeHtml(s.cardCode) + '</td><td>' + escapeHtml(s.name || 'Sin asignar') + '</td><td>' + escapeHtml(s.groupName) + '</td><td><strong>' + s.xp + ' XP</strong></td><td><span class="status-chip ' + (s.status !== 'Activa' ? 'frozen' : '') + '">' + escapeHtml(s.status) + '</span></td></tr>'
       ).join('');
       document.getElementById('selectedCount').textContent = selectedIds.size + ' seleccionados';
+      const undoBtn = document.getElementById('globalUndoBtn');
+      if (undoBtn) {
+        undoBtn.disabled = actionHistory.length === 0;
+        undoBtn.textContent = actionHistory.length
+          ? '↩ Deshacer (' + actionHistory[actionHistory.length - 1].label.split(' · ')[0] + ')'
+          : '↩ Deshacer última acción';
+      }
       renderTeacherRedemptions();
     }
 
-    function recordTrendHit(gradeCode, reason) {
-      if (!state.trends || !state.trends.byGrade || !state.trends.byGrade[gradeCode]) return;
+    function getTrendBucket(reason) {
       const r = String(reason || '').toLowerCase();
-      const target = state.trends.byGrade[gradeCode];
-      const idx = 5;
-      if (r.includes('indagaci') || r.includes('investigaci')) target.inv[idx] += 1;
-      else if (r.includes('autónom') || r.includes('autonom') || r.includes('racha')) target.auto[idx] += 1;
-      else target.part[idx] += 1;
+      if (r.includes('indagaci') || r.includes('investigaci')) return 'inv';
+      if (r.includes('autónom') || r.includes('autonom') || r.includes('racha')) return 'auto';
+      return 'part';
+    }
+
+    function recordTrendHit(gradeCode, reason) {
+      if (!state.trends || !state.trends.byGrade || !state.trends.byGrade[gradeCode]) return null;
+      const bucket = getTrendBucket(reason);
+      state.trends.byGrade[gradeCode][bucket][5] += 1;
+      return { gradeCode, bucket };
+    }
+
+    function pushActionUndo(label, entries, trendHits, redemptionFolios) {
+      if (!entries || !entries.length) return;
+      actionHistory.push({
+        label,
+        entries,
+        trendHits: trendHits || [],
+        redemptionFolios: redemptionFolios || []
+      });
+      if (actionHistory.length > 20) actionHistory.shift();
+    }
+
+    function undoLastAction() {
+      if (!guardTeacher()) return;
+      if (!actionHistory.length) {
+        showToast('No hay una acción reciente para deshacer.', 'warn');
+        return;
+      }
+      const last = actionHistory.pop();
+      let reverted = 0;
+      last.entries.forEach((item) => {
+        const st = state.students.find((x) => x.id === item.studentId);
+        if (!st) return;
+        st.xp = item.prevXp;
+        st.eventsCount = item.prevEventsCount;
+        st.autoStreak = item.prevAutoStreak;
+        if (st.logs && st.logs.length) st.logs.shift();
+        state.pendingLogs.push({
+          timestamp: new Date().toISOString(),
+          cardCode: st.cardCode,
+          name: st.name,
+          gradeCode: st.gradeCode,
+          groupName: st.groupName,
+          delta: -item.delta,
+          label: 'Deshacer: ' + last.label,
+          balanceAfter: st.xp
+        });
+        reverted += 1;
+      });
+      (last.trendHits || []).forEach((hit) => {
+        if (hit && state.trends && state.trends.byGrade && state.trends.byGrade[hit.gradeCode]) {
+          state.trends.byGrade[hit.gradeCode][hit.bucket][5] = Math.max(0, state.trends.byGrade[hit.gradeCode][hit.bucket][5] - 1);
+        }
+      });
+      if (last.redemptionFolios && last.redemptionFolios.length) {
+        const fSet = new Set(last.redemptionFolios);
+        state.redemptions = (state.redemptions || []).filter((r) => !fSet.has(r.folio));
+      }
+      saveState(); renderAll(); syncScanStreak(); scheduleAutoSync();
+      showToast('Acción deshecha (' + last.label + ') en ' + reverted + ' estudiante(s).', 'info');
     }
 
     function getScopedTrends() {
@@ -2358,13 +2425,16 @@ function doPost(e) {
     function quickGroupDeltaByName(gName, d, r) {
       if (!guardTeacher()) return;
       let c = 0;
+      const entries = [], trendHits = [];
       state.students.forEach((s) => {
         if (s.gradeCode === activeGrade && s.groupName === gName && s.status === 'Activa') {
+          entries.push({ studentId: s.id, prevXp: Number(s.xp) || 0, prevEventsCount: s.eventsCount || 0, prevAutoStreak: s.autoStreak || 0, delta: d });
           s.xp = Math.max(0, (Number(s.xp) || 0) + d);
-          if (d > 0) { s.eventsCount = (s.eventsCount || 0) + 1; recordTrendHit(s.gradeCode, r); }
+          if (d > 0) { s.eventsCount = (s.eventsCount || 0) + 1; const h = recordTrendHit(s.gradeCode, r); if (h) trendHits.push(h); }
           recordLog(s, d, r); c++;
         }
       });
+      if (entries.length) pushActionUndo((d > 0 ? '+' : '') + d + ' XP · ' + r, entries, trendHits, []);
       saveState(); renderAll(); scheduleAutoSync();
       showToast(r + ': +' + d + ' XP en ' + c + ' estudiante(s).', 'success');
     }
@@ -2372,12 +2442,18 @@ function doPost(e) {
     function quickGroupRedeemByName(gName, benefit, cost) {
       if (!guardTeacher()) return;
       let ok = 0, skipped = 0;
+      const entries = [], folios = [];
       state.students.forEach((s) => {
         if (s.gradeCode === activeGrade && s.groupName === gName && s.status === 'Activa') {
-          if ((Number(s.xp) || 0) >= cost) { registerTeacherRedemption(s, benefit, cost); ok++; }
-          else { skipped++; }
+          if ((Number(s.xp) || 0) >= cost) {
+            entries.push({ studentId: s.id, prevXp: Number(s.xp) || 0, prevEventsCount: s.eventsCount || 0, prevAutoStreak: s.autoStreak || 0, delta: -cost });
+            registerTeacherRedemption(s, benefit, cost);
+            if (state.redemptions && state.redemptions[0]) folios.push(state.redemptions[0].folio);
+            ok++;
+          } else { skipped++; }
         }
       });
+      if (entries.length) pushActionUndo('-' + cost + ' XP · ' + benefit, entries, [], folios);
       saveState(); renderAll(); if (ok > 0) scheduleAutoSync();
       showToast(ok + ' canje(s) aplicado(s).' + (skipped > 0 ? ' ' + skipped + ' no alcanzó el tope de ' + cost + ' XP.' : ''), ok > 0 ? 'success' : 'warn');
     }
@@ -2386,12 +2462,18 @@ function doPost(e) {
       if (!guardTeacher()) return;
       if (!selectedIds.size) { showToast('Selecciona al menos un estudiante.', 'warn'); return; }
       let ok = 0, skipped = 0;
+      const entries = [], folios = [];
       state.students.forEach((s) => {
         if (selectedIds.has(s.id) && s.status === 'Activa') {
-          if ((Number(s.xp) || 0) >= cost) { registerTeacherRedemption(s, benefit, cost); ok++; }
-          else { skipped++; }
+          if ((Number(s.xp) || 0) >= cost) {
+            entries.push({ studentId: s.id, prevXp: Number(s.xp) || 0, prevEventsCount: s.eventsCount || 0, prevAutoStreak: s.autoStreak || 0, delta: -cost });
+            registerTeacherRedemption(s, benefit, cost);
+            if (state.redemptions && state.redemptions[0]) folios.push(state.redemptions[0].folio);
+            ok++;
+          } else { skipped++; }
         }
       });
+      if (entries.length) pushActionUndo('-' + cost + ' XP · ' + benefit, entries, [], folios);
       saveState(); renderAll(); if (ok > 0) scheduleAutoSync();
       showToast(ok + ' canje(s) de "' + benefit + '" registrado(s).' + (skipped > 0 ? ' ' + skipped + ' no alcanzó el tope (' + cost + ' XP).' : ''), ok > 0 ? 'success' : 'warn');
     }
@@ -2409,14 +2491,17 @@ function doPost(e) {
       if (!guardTeacher()) return;
       if (!selectedIds.size) { showToast('Selecciona al menos un estudiante.', 'warn'); return; }
       let c = 0, skipped = 0;
+      const entries = [], trendHits = [];
       state.students.forEach((s) => {
         if (selectedIds.has(s.id) && s.status === 'Activa') {
           if (d < 0 && (Number(s.xp) || 0) < Math.abs(d)) { skipped++; return; }
+          entries.push({ studentId: s.id, prevXp: Number(s.xp) || 0, prevEventsCount: s.eventsCount || 0, prevAutoStreak: s.autoStreak || 0, delta: d });
           s.xp = Math.max(0, (Number(s.xp) || 0) + d);
-          if (d > 0) { s.eventsCount = (s.eventsCount || 0) + 1; recordTrendHit(s.gradeCode, r); }
+          if (d > 0) { s.eventsCount = (s.eventsCount || 0) + 1; const h = recordTrendHit(s.gradeCode, r); if (h) trendHits.push(h); }
           recordLog(s, d, r); c++;
         }
       });
+      if (entries.length) pushActionUndo((d > 0 ? '+' : '') + d + ' XP · ' + r, entries, trendHits, []);
       saveState(); renderAll(); if (c > 0) scheduleAutoSync();
       showToast(r + ': ' + (d > 0 ? '+' : '') + d + ' XP en ' + c + ' estudiante(s).' + (skipped > 0 ? ' ' + skipped + ' sin saldo suficiente.' : ''), c > 0 ? 'success' : 'warn');
     }
@@ -2425,18 +2510,23 @@ function doPost(e) {
       if (!guardTeacher()) return;
       if (!selectedIds.size) { showToast('Selecciona al menos un estudiante.', 'warn'); return; }
       let b = 0;
+      const entries = [], trendHits = [];
       state.students.forEach((s) => {
         if (selectedIds.has(s.id) && s.status === 'Activa') {
-          s.autoStreak = (s.autoStreak || 0) + 1;
+          const prevXp = Number(s.xp) || 0, prevEv = s.eventsCount || 0, prevSt = s.autoStreak || 0;
+          s.autoStreak = prevSt + 1;
           const d = s.autoStreak >= 3 ? 30 : 15;
           const l = s.autoStreak >= 3 ? 'Bono 3.ª práctica x2' : 'Práctica autónoma';
           if (s.autoStreak >= 3) { s.autoStreak = 0; b++; }
-          s.xp = Math.max(0, (Number(s.xp) || 0) + d);
-          s.eventsCount = (s.eventsCount || 0) + 1;
+          entries.push({ studentId: s.id, prevXp, prevEventsCount: prevEv, prevAutoStreak: prevSt, delta: d });
+          s.xp = Math.max(0, prevXp + d);
+          s.eventsCount = prevEv + 1;
           recordLog(s, d, l);
-          recordTrendHit(s.gradeCode, l);
+          const h = recordTrendHit(s.gradeCode, l);
+          if (h) trendHits.push(h);
         }
       });
+      if (entries.length) pushActionUndo(b > 0 ? 'Práctica autónoma (+15/+30 XP)' : '+15 XP · Práctica autónoma', entries, trendHits, []);
       saveState(); renderAll(); scheduleAutoSync();
       showToast(b > 0 ? 'Práctica autónoma aplicada con ' + b + ' bono(s) x2 (+30 XP).' : 'Práctica autónoma (+15 XP) registrada.', 'success');
     }
