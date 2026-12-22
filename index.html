@@ -238,6 +238,15 @@
     .icon-btn:hover { background: var(--cobalt-soft); color: var(--cobalt-deep); border-color: #bfdbfe; }
 
     .group-actions { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 11px; }
+    .inline-quick-panel {
+      margin-top: 12px; padding: 12px; border-radius: 12px;
+      border: 1px solid #bfdbfe; background: #ffffff;
+      box-shadow: 0 4px 12px rgba(29, 78, 216, 0.08);
+    }
+    .inline-quick-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap; margin-bottom: 8px; font-size: 12px; font-weight: 800; color: var(--cobalt-deep);
+    }
     .btn {
       border: 1px solid var(--line); background: #fff; color: var(--ink);
       border-radius: 9px; padding: 7px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
@@ -2125,6 +2134,26 @@ function doPost(e) {
             const chip = members[0] && members[0].chipUid ? members[0].chipUid : '';
             const frozen = members.some((m) => m.status !== 'Activa');
             const gKey = activeGrade + '|' + gName;
+            const selectedInGroup = members.filter((m) => selectedIds.has(m.id));
+            const inlineQuickHtml = selectedInGroup.length > 0
+              ? '<div class="inline-quick-panel">' +
+                  '<div class="inline-quick-head">' +
+                    '<span>⚡ Acciones rápidas (' + selectedInGroup.length + ' seleccionado' + (selectedInGroup.length > 1 ? 's' : '') + ' en ' + escapeHtml(gName) + ')</span>' +
+                    '<button type="button" class="btn" style="padding:3px 8px;font-size:11px;" onclick="clearGroupSelection(\'' + escapeHtml(gName) + '\')">Cerrar</button>' +
+                  '</div>' +
+                  '<div class="quick-grid" style="margin-bottom:6px;">' +
+                    '<button class="btn btn-primary" onclick="applyDelta(5, \'Participación asertiva\')">+5 Participación</button>' +
+                    '<button class="btn btn-primary" onclick="applyDelta(15, \'Indagación previa en casa\')">+15 Indagación</button>' +
+                    '<button class="btn btn-primary" onclick="applyAutonomousBatch()">+15 Autónoma</button>' +
+                    '<button class="btn btn-primary" onclick="applyDelta(20, \'Reto y roles grupales\')">+20 Reto / Roles</button>' +
+                  '</div>' +
+                  '<div class="quick-grid" style="margin-bottom:0;">' +
+                    '<button class="btn btn-gold" onclick="applyRedemptionBatch(\'Comodín grupal\', 60)">-60 Comodín grupal</button>' +
+                    '<button class="btn btn-gold" onclick="applyRedemptionBatch(\'' + '+0.5 en valoración de proceso' + '\', 120)">-120 +0.5 Proceso</button>' +
+                    '<button class="btn btn-danger" onclick="applyRedemptionBatch(\'' + '+0.5 en evaluación periódica' + '\', 220)">-220 +0.5 Periódica</button>' +
+                  '</div>' +
+                '</div>'
+              : '';
             return '<div class="group-card ' + (highlightedGroupKey === gKey ? 'highlighted' : '') + '" data-group-key="' + escapeHtml(gKey) + '">' +
               '<div class="group-top"><div class="group-title">' + escapeHtml(gName) + ' · Tarjeta <span class="mono">' + escapeHtml(cc) + '</span> <span class="status-chip" style="margin-left:6px;">' + members.length + '/3</span>' + (chip ? ' <span class="status-chip" style="margin-left:4px;">NFC: ' + escapeHtml(chip) + '</span>' : '') + '</div><span class="status-chip ' + (frozen ? 'frozen' : '') + '">' + (frozen ? 'Contrato activo' : 'Tarjeta Activa') + '</span></div>' +
               '<div class="group-body">' +
@@ -2141,6 +2170,7 @@ function doPost(e) {
                 '<button class="btn" onclick="copyGroupNfcLink(\'' + escapeHtml(gName) + '\', \'' + escapeHtml(cc) + '\')">Enlace NFC</button>' +
                 '<button class="btn" onclick="toggleGroupFreezeByName(\'' + escapeHtml(gName) + '\')">' + (frozen ? 'Reactivar' : 'Congelar') + '</button>' +
               '</div>' +
+              inlineQuickHtml +
             '</div>';
           }).join('');
 
@@ -2294,7 +2324,11 @@ function doPost(e) {
 
     function toggleSelect(id, ch) {
       if (ch) selectedIds.add(id); else selectedIds.delete(id);
-      document.getElementById('selectedCount').textContent = selectedIds.size + ' seleccionados';
+      renderDocente();
+    }
+    function clearGroupSelection(gName) {
+      state.students.filter((s) => s.gradeCode === activeGrade && s.groupName === gName).forEach((s) => selectedIds.delete(s.id));
+      renderDocente();
     }
     function selectGroupByName(gName) {
       state.students.filter((s) => s.gradeCode === activeGrade && s.groupName === gName).forEach((s) => selectedIds.add(s.id));
