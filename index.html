@@ -541,8 +541,8 @@
         <div class="panel">
           <div class="panel-head">
             <div>
-              <h2 class="panel-title">Registrar tarjeta y estudiante</h2>
-              <div class="panel-sub">Agrega integrantes nuevos o vincula una tarjeta física NFC.</div>
+              <h2 class="panel-title">Configurar tarjeta NFC (Máx. 3 estudiantes)</h2>
+              <div class="panel-sub">Vector de entrada por tarjeta: ingresa hasta 3 nombres (E1, E2, E3) para este grupo.</div>
             </div>
           </div>
           <div class="form-grid">
@@ -558,8 +558,8 @@
               </select>
             </div>
             <div class="form-field">
-              <label for="newGroup">Grupo (1–10+)</label>
-              <input id="newGroup" type="number" min="1" max="30" value="1" class="input" onchange="suggestNextCardCode()" />
+              <label for="newGroup">Grupo (1–10)</label>
+              <input id="newGroup" type="number" min="1" max="10" value="1" class="input" onchange="suggestNextCardCode()" />
             </div>
             <div class="form-field">
               <label for="newCardCode">Código NFC real</label>
@@ -573,11 +573,19 @@
               </div>
             </div>
           </div>
-          <div class="form-field" style="margin-bottom:10px;">
-            <label for="newStudentName">Nombre completo del estudiante</label>
-            <input id="newStudentName" class="input" placeholder="Ej: Laura Sofía Martínez" />
+          <div class="form-field" style="margin-bottom:7px;">
+            <label for="newStudentE1">E1 — Estudiante 1</label>
+            <input id="newStudentE1" class="input" placeholder="Nombre del integrante 1 (E1)" />
           </div>
-          <button class="btn btn-emerald" style="width:100%;" onclick="registerNewStudentCard()">Registrar estudiante en tarjeta</button>
+          <div class="form-field" style="margin-bottom:7px;">
+            <label for="newStudentE2">E2 — Estudiante 2 (opcional)</label>
+            <input id="newStudentE2" class="input" placeholder="Nombre del integrante 2 (E2)" />
+          </div>
+          <div class="form-field" style="margin-bottom:10px;">
+            <label for="newStudentE3">E3 — Estudiante 3 (opcional)</label>
+            <input id="newStudentE3" class="input" placeholder="Nombre del integrante 3 (E3)" />
+          </div>
+          <button class="btn btn-emerald" style="width:100%;" onclick="registerNewStudentCard()">Guardar bloque de tarjeta (máx. 3)</button>
         </div>
 
         <div class="panel">
@@ -1033,25 +1041,53 @@ function doGet() {
   const lastRow = baseSheet.getLastRow();
   const baseValues = lastRow > 1 ? baseSheet.getRange(2, 1, lastRow - 1, 12).getValues() : [];
 
-  const students = baseValues
-    .filter((row) => String(row[0] || '').trim() !== '')
-    .map((row) => {
-      const serie = String(row[2] || 'A').toUpperCase();
-      return {
-        id: String(row[0]),
-        cardCode: String(row[1] || ''),
-        gradeCode: serie,
-        grade: String(row[3] || GRADE_NAMES[serie] || ''),
-        groupName: String(row[4] || 'Grupo 1'),
-        name: String(row[5] || ''),
-        xp: Number(row[6]) || 0,
-        status: String(row[7] || 'Activa'),
-        autoStreak: Number(row[8]) || 0,
-        eventsCount: Number(row[9]) || 0,
-        chipUid: String(row[11] || ''),
-        logs: []
-      };
+  let lastCardCode = '';
+  let lastSerie = 'A';
+  let lastGrade = 'Sexto';
+  let lastGroup = 'Grupo 1';
+  const groupCounts = {};
+  const students = [];
+
+  baseValues.forEach((row) => {
+    const rawId = String(row[0] || '').trim();
+    if (!rawId) return;
+    const serie = String(row[2] || lastSerie || 'A').trim().toUpperCase();
+    const rawCard = String(row[1] || '').trim();
+    const rawGrade = String(row[3] || '').trim();
+    const rawGroup = String(row[4] || '').trim();
+
+    if (rawCard) lastCardCode = rawCard;
+    if (serie) lastSerie = serie;
+    if (rawGrade) lastGrade = rawGrade;
+    if (rawGroup) lastGroup = rawGroup;
+
+    // Respaldo adicional desde el ID (ej. A-4-2 -> Grupo 4)
+    const idParts = rawId.split('-');
+    const idGroup = idParts.length >= 2 && !isNaN(Number(idParts[1])) ? 'Grupo ' + Number(idParts[1]) : '';
+    const finalGroup = rawGroup || idGroup || lastGroup || 'Grupo 1';
+    const gNum = parseGroupNum(finalGroup);
+    const padG = gNum < 10 ? '0' + gNum : String(gNum);
+    const finalCard = rawCard || ('678 · ' + serie + '01 · ' + padG);
+
+    const cardKey = serie + '|' + finalGroup;
+    groupCounts[cardKey] = (groupCounts[cardKey] || 0) + 1;
+    if (groupCounts[cardKey] > 3) return; // Máximo estricto de 3 perfiles por tarjeta
+
+    students.push({
+      id: rawId,
+      cardCode: finalCard,
+      gradeCode: serie,
+      grade: rawGrade || GRADE_NAMES[serie] || lastGrade,
+      groupName: finalGroup,
+      name: String(row[5] || '').trim() || ('E' + groupCounts[cardKey]),
+      xp: Number(row[6]) || 0,
+      status: String(row[7] || 'Activa'),
+      autoStreak: Number(row[8]) || 0,
+      eventsCount: Number(row[9]) || 0,
+      chipUid: String(row[11] || ''),
+      logs: []
     });
+  });
 
   const redemptions = [];
   if (redeemSheet && redeemSheet.getLastRow() > 1) {
@@ -1222,14 +1258,20 @@ function doPost(e) {
     }
 
     if (Array.isArray(students) && students.length > 0) {
-      const rows = students.map((s) => {
+      const perCardCount = {};
+      const rows = [];
+      students.forEach((s) => {
         const serie = String(s.gradeCode || 'A').toUpperCase();
-        return [
+        const grpName = String(s.groupName || 'Grupo 1');
+        const key = serie + '|' + grpName;
+        perCardCount[key] = (perCardCount[key] || 0) + 1;
+        if (perCardCount[key] > 3) return; // Límite estricto: máximo 3 estudiantes por tarjeta
+        rows.push([
           String(s.id),
           String(s.cardCode || ''),
           serie,
           GRADE_NAMES[serie] || serie,
-          String(s.groupName || 'Grupo 1'),
+          grpName,
           String(s.name || ''),
           Math.max(0, Number(s.xp) || 0),
           String(s.status || 'Activa'),
@@ -1237,15 +1279,17 @@ function doPost(e) {
           Number(s.eventsCount) || 0,
           now,
           String(s.chipUid || '')
-        ];
+        ]);
       });
 
       const oldLast = baseSheet.getLastRow();
       if (oldLast > 1) {
-        baseSheet.getRange(2, 1, oldLast - 1, 12).clearContent().setBackground(null);
+        baseSheet.getRange(2, 1, oldLast - 1, 12).breakApart().clearContent().setBackground(null);
       }
-      baseSheet.getRange(2, 1, rows.length, 12).setValues(rows);
-      sortAndColorBaseSheet(baseSheet);
+      if (rows.length > 0) {
+        baseSheet.getRange(2, 1, rows.length, 12).setValues(rows);
+        sortAndColorBaseSheet(baseSheet);
+      }
     }
 
     if (movementLogs.length > 0) {
@@ -1929,28 +1973,66 @@ function doPost(e) {
 
     function suggestNextCardCode() {
       const s = document.getElementById('newGrade').value;
-      const g = Math.max(1, Number(document.getElementById('newGroup').value) || 1);
+      const g = Math.min(GROUPS_PER_GRADE, Math.max(1, Number(document.getElementById('newGroup').value) || 1));
+      document.getElementById('newGroup').value = g;
       document.getElementById('newCardCode').value = '678 · ' + s + '01 · ' + (g < 10 ? '0' + g : g);
+      const members = state.students.filter((x) => x.gradeCode === s && x.groupName === 'Grupo ' + g).slice(0, STUDENTS_PER_GROUP);
+      document.getElementById('newStudentE1').value = members[0] ? members[0].name : '';
+      document.getElementById('newStudentE2').value = members[1] ? members[1].name : '';
+      document.getElementById('newStudentE3').value = members[2] ? members[2].name : '';
+      document.getElementById('newChipUid').value = members[0] && members[0].chipUid ? members[0].chipUid : '';
     }
 
     function registerNewStudentCard() {
       if (!guardTeacher()) return;
       const gradeCode = document.getElementById('newGrade').value;
-      const grpNum = Math.max(1, Number(document.getElementById('newGroup').value) || 1);
+      const grpNum = Math.min(GROUPS_PER_GRADE, Math.max(1, Number(document.getElementById('newGroup').value) || 1));
       const groupName = 'Grupo ' + grpNum;
       const cardCode = document.getElementById('newCardCode').value.trim();
       const chipUid = document.getElementById('newChipUid').value.trim();
-      const name = document.getElementById('newStudentName').value.trim();
-      if (!name || !cardCode) { showToast('Completa el nombre del estudiante y el código NFC real.', 'warn'); return; }
-      const existingCount = state.students.filter((s) => s.gradeCode === gradeCode && s.groupName === groupName).length;
-      const id = gradeCode + '-' + grpNum + '-' + (existingCount + 1) + '-' + Date.now().toString().slice(-3);
-      state.students.push({ id, gradeCode, groupName, cardCode, chipUid, name, xp: 0, status: 'Activa', eventsCount: 0, autoStreak: 0, logs: [] });
-      state.pendingLogs.push({ timestamp: new Date().toISOString(), cardCode, name, gradeCode, groupName, delta: 0, label: 'Registro de estudiante', balanceAfter: 0 });
+
+      // Vector de entrada por tarjeta: máximo 3 variables de texto [E1, E2, E3]
+      const namesVector = [
+        document.getElementById('newStudentE1').value.trim(),
+        document.getElementById('newStudentE2').value.trim(),
+        document.getElementById('newStudentE3').value.trim()
+      ].slice(0, STUDENTS_PER_GROUP);
+
+      if (!cardCode || !namesVector.some(Boolean)) {
+        showToast('Ingresa el código NFC y al menos un nombre en el vector [E1, E2, E3].', 'warn');
+        return;
+      }
+
+      const existing = state.students.filter((s) => s.gradeCode === gradeCode && s.groupName === groupName);
+      for (let i = 0; i < STUDENTS_PER_GROUP; i++) {
+        const slotId = gradeCode + '-' + grpNum + '-' + (i + 1);
+        const inputName = namesVector[i] || ('E' + (i + 1));
+        const found = existing[i] || state.students.find((s) => s.id === slotId);
+        if (found) {
+          found.name = inputName;
+          found.cardCode = cardCode;
+          if (chipUid) found.chipUid = chipUid;
+        } else {
+          state.students.push({
+            id: slotId, gradeCode, groupName, cardCode, chipUid,
+            name: inputName, xp: 0, status: 'Activa', eventsCount: 0, autoStreak: 0, logs: []
+          });
+        }
+      }
+
+      // Elimina cualquier excedente mayor a 3 en esa tarjeta
+      let kept = 0;
+      state.students = state.students.filter((s) => {
+        if (s.gradeCode === gradeCode && s.groupName === groupName) {
+          kept += 1;
+          return kept <= STUDENTS_PER_GROUP;
+        }
+        return true;
+      });
+
       activeGrade = gradeCode;
-      document.getElementById('newStudentName').value = '';
-      document.getElementById('newChipUid').value = '';
       saveState(); renderAll(); scheduleAutoSync();
-      showToast('Estudiante ' + name + ' registrado en ' + gradeCode + ' · ' + groupName + '.', 'success');
+      showToast('Tarjeta ' + cardCode + ' (' + groupName + ') guardada con ' + namesVector.filter(Boolean).length + '/3 integrantes.', 'success');
     }
 
     function openEditStudentModal(id) {
@@ -1973,9 +2055,16 @@ function doPost(e) {
       const n = document.getElementById('editStudentName').value.trim();
       const c = document.getElementById('editStudentCode').value.trim();
       if (!n || !c) { showToast('Completa el nombre y el código NFC real.', 'warn'); return; }
+      const targetGroup = document.getElementById('editStudentGroup').value.trim() || s.groupName;
+      const targetGrade = document.getElementById('editStudentGrade').value;
+      const targetCount = state.students.filter((x) => x.id !== s.id && x.gradeCode === targetGrade && x.groupName === targetGroup).length;
+      if (targetCount >= STUDENTS_PER_GROUP) {
+        showToast('La tarjeta ' + targetGrade + ' · ' + targetGroup + ' ya alcanzó el máximo de 3 estudiantes.', 'error');
+        return;
+      }
       s.name = n; s.cardCode = c;
-      s.groupName = document.getElementById('editStudentGroup').value.trim() || s.groupName;
-      s.gradeCode = document.getElementById('editStudentGrade').value;
+      s.groupName = targetGroup;
+      s.gradeCode = targetGrade;
       s.xp = Math.max(0, Number(document.getElementById('editStudentXp').value) || 0);
       s.chipUid = document.getElementById('editStudentChip').value.trim();
       saveState(); closeEditStudentModal(); renderAll(); scheduleAutoSync();
@@ -2037,7 +2126,7 @@ function doPost(e) {
             const frozen = members.some((m) => m.status !== 'Activa');
             const gKey = activeGrade + '|' + gName;
             return '<div class="group-card ' + (highlightedGroupKey === gKey ? 'highlighted' : '') + '" data-group-key="' + escapeHtml(gKey) + '">' +
-              '<div class="group-top"><div class="group-title">' + escapeHtml(gName) + ' · Tarjeta <span class="mono">' + escapeHtml(cc) + '</span>' + (chip ? ' <span class="status-chip" style="margin-left:6px;">NFC: ' + escapeHtml(chip) + '</span>' : '') + '</div><span class="status-chip ' + (frozen ? 'frozen' : '') + '">' + (frozen ? 'Contrato activo' : 'Tarjeta Activa') + '</span></div>' +
+              '<div class="group-top"><div class="group-title">' + escapeHtml(gName) + ' · Tarjeta <span class="mono">' + escapeHtml(cc) + '</span> <span class="status-chip" style="margin-left:6px;">' + members.length + '/3</span>' + (chip ? ' <span class="status-chip" style="margin-left:4px;">NFC: ' + escapeHtml(chip) + '</span>' : '') + '</div><span class="status-chip ' + (frozen ? 'frozen' : '') + '">' + (frozen ? 'Contrato activo' : 'Tarjeta Activa') + '</span></div>' +
               '<div class="group-body">' +
                 '<div class="nfc-mini" style="background:' + gMeta.grad + ';"><div class="nfc-top-row"><div class="nfc-chip"></div><span style="font-size:10px;font-weight:700;">VerLab</span></div><div class="nfc-code mono">' + escapeHtml(cc) + '</div></div>' +
                 '<div class="member-list">' + members.map((m) =>
