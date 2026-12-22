@@ -1,0 +1,2961 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <meta name="description" content="VerLab · Banco de Puntos — Plataforma educativa para consulta privada, canje estudiantil, contacto NFC y seguimiento docente." />
+  <title>VerLab · Banco de Puntos</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Cpath d='M9 14L23.5 50L35.5 20' stroke='%2360a5fa' stroke-width='6' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Cpath d='M16.5 34.5C20.8 32 25.8 32 30 34.5' stroke='%2393c5fd' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M35 16C39.2 12 44.5 14 46.8 21L56 50' stroke='%23fbbf24' stroke-width='6' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Cpath d='M46.5 29L36.5 50' stroke='%23f59e0b' stroke-width='6' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='52' cy='15' r='3' fill='%23fde68a'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f3f6fb;
+      --surface: #ffffff;
+      --surface-soft: #f8faff;
+      --ink: #0f172a;
+      --muted: #4b5a70;
+      --line: #e2e8f0;
+      --line-strong: #cbd5e1;
+      --cobalt: #1d4ed8;
+      --cobalt-deep: #1e3a8a;
+      --cobalt-soft: #eff6ff;
+      --gold: #d97706;
+      --gold-warm: #f59e0b;
+      --gold-soft: #fffbeb;
+      --emerald: #059669;
+      --emerald-deep: #047857;
+      --emerald-soft: #ecfdf5;
+      --rose: #be123c;
+      --rose-soft: #fff1f2;
+      --radius-lg: 18px;
+      --shadow-sm: 0 2px 12px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 14px 36px rgba(15, 23, 42, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    h1, h2, h3, h4, .brand-name {
+      font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+      letter-spacing: -0.02em;
+    }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+    /* Encabezado fijo de dos filas fiel a la interfaz aprobada */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 12px 24px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: inherit;
+    }
+    .brand-logo-wrap {
+      width: 46px;
+      height: 46px;
+      border-radius: 13px;
+      background: linear-gradient(145deg, #0f172a 0%, #1e3a8a 100%);
+      border: 1.5px solid #2563eb;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 16px rgba(29, 78, 216, 0.22);
+      flex-shrink: 0;
+    }
+    .brand-name { font-size: 22px; font-weight: 800; line-height: 1.05; color: var(--ink); }
+    .brand-sub {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn-nfc-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--cobalt-soft);
+      color: var(--cobalt-deep);
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-nfc-top:hover { background: #dbeafe; border-color: #93c5fd; }
+    .btn-nfc-top.scanning {
+      background: var(--cobalt);
+      color: #ffffff;
+      border-color: var(--cobalt);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.2);
+    }
+    .btn-sheet {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--emerald-soft);
+      color: var(--emerald-deep);
+      border: 1px solid #a7f3d0;
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-sheet:hover { background: #d1fae5; border-color: #6ee7b7; }
+    .btn-teacher {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--ink);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 15px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .btn-teacher:hover { background: #1e293b; }
+    .btn-teacher.unlocked { background: var(--cobalt); }
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px solid #f1f5f9;
+    }
+    .nav-btn {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 12.5px;
+      padding: 7px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .nav-btn:hover { color: var(--ink); background: #eef2f7; }
+    .nav-btn.active {
+      color: #ffffff;
+      background: var(--cobalt-deep);
+      border-color: var(--cobalt-deep);
+    }
+
+    .container { max-width: 1320px; margin: 0 auto; padding: 20px 24px 44px; }
+
+    /* Aviso superior */
+    .toast {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 16px;
+      margin-bottom: 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid #bfdbfe;
+      background: var(--cobalt-soft);
+      color: var(--cobalt-deep);
+    }
+    .toast.show { display: flex; }
+    .toast.success { border-color: #a7f3d0; background: var(--emerald-soft); color: #065f46; }
+    .toast.warn { border-color: #fde68a; background: var(--gold-soft); color: #92400e; }
+    .toast.error { border-color: #fecdd3; background: var(--rose-soft); color: #9f1239; }
+
+    /* Hero ¿Por qué existe VerLab? — alineado en 2 columnas exactas */
+    .hero-card {
+      background: linear-gradient(135deg, #ffffff 0%, #fffdf7 55%, #f4f8ff 100%);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 18px;
+    }
+    .hero-top {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(260px, 385px);
+      gap: 18px;
+      align-items: start;
+    }
+    .hero-title { margin: 0; font-size: 22px; font-weight: 800; color: var(--ink); }
+    .hero-desc { margin: 6px 0 0; font-size: 13px; color: var(--muted); line-height: 1.52; }
+
+    .prize-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: var(--gold-soft);
+      border: 1px solid #fde68a;
+      border-radius: 14px;
+      padding: 11px 14px;
+    }
+    .prize-icon {
+      width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
+      display: grid; place-items: center; background: #fef3c7; color: var(--gold); font-size: 16px; font-weight: 800;
+    }
+    .prize-meta { flex: 1; min-width: 0; }
+    .prize-label {
+      font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+      color: #92400e; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .prize-edit-btn {
+      background: #fef3c7; border: 1px solid #fcd34d; color: #78350f;
+      border-radius: 6px; padding: 2px 8px; font-size: 10px; font-weight: 700; cursor: pointer;
+    }
+    .prize-edit-btn:hover { background: #fde68a; }
+    .prize-text { font-size: 12px; font-weight: 700; color: #451a03; margin-top: 5px; line-height: 1.38; }
+
+    .why-tabs {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 10px;
+    }
+    .why-tab {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 11.8px;
+      font-weight: 700;
+      padding: 5px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .why-tab.active {
+      background: var(--cobalt-deep);
+      color: #fff;
+      border-color: var(--cobalt-deep);
+    }
+
+    .pillars-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 13px; }
+    .pillars-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pillars-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .pillar-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+    }
+    .pillar-card.highlight { border-color: #93c5fd; background: #f8fbff; }
+    .pillar-card.warm { border-color: #fcd34d; background: #fffdf5; }
+    .pillar-head { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 13px; color: var(--ink); }
+    .pillar-badge {
+      min-width: 26px; height: 26px; padding: 0 6px; border-radius: 7px;
+      display: grid; place-items: center; font-size: 10.5px; font-weight: 800;
+      background: var(--cobalt-soft); color: var(--cobalt); flex-shrink: 0;
+    }
+    .pillar-badge.gold { background: #fef3c7; color: #92400e; }
+    .pillar-body { margin: 7px 0 0; font-size: 12.2px; line-height: 1.48; color: var(--muted); }
+
+    /* Grilla principal de 2 columnas — se mantiene lado a lado hasta 740px */
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(260px, 0.95fr);
+      gap: 18px;
+      align-items: start;
+    }
+    .stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 17px 19px;
+      box-shadow: var(--shadow-sm);
+    }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .panel-title { margin: 0; font-size: 15.5px; font-weight: 800; color: var(--ink); }
+    .panel-sub { font-size: 11.8px; color: var(--muted); }
+
+    /* Galería visual 3x2 de tarjetas NFC por grado */
+    .cards-gallery {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 11px;
+      margin-top: 4px;
+    }
+    .nfc-card-visual {
+      border-radius: 13px;
+      padding: 12px 13px;
+      color: #ffffff;
+      min-height: 108px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 7px 18px rgba(15, 23, 42, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .nfc-card-visual:hover { transform: translateY(-2px); box-shadow: 0 11px 22px rgba(15, 23, 42, 0.2); }
+    .nfc-card-top { display: flex; align-items: center; justify-content: space-between; }
+    .nfc-card-chip {
+      width: 26px; height: 18px; border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.78);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.08));
+    }
+    .nfc-card-serie { font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.96; }
+    .nfc-card-code { font-size: 12px; font-weight: 700; letter-spacing: 0.05em; }
+    .nfc-card-sub { font-size: 10.8px; opacity: 0.94; margin-top: 2px; }
+
+    /* Controles y grupos */
+    .grade-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 13px; }
+    .grade-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line);
+      background: #fff; color: var(--ink); font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .grade-dot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(15,23,42,0.14); flex-shrink: 0; }
+    .grade-pill.active { border-color: var(--ink); background: #0f172a; color: #fff; }
+
+    .group-card {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      background: var(--surface-soft);
+      margin-bottom: 12px;
+      transition: box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    .group-card:last-child { margin-bottom: 0; }
+    .group-card.nfc-highlight {
+      border-color: var(--cobalt);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.22), var(--shadow-sm);
+      background: #f0f6ff;
+    }
+    .group-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .group-title { font-weight: 800; font-size: 14px; }
+    .status-chip {
+      font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+      background: var(--emerald-soft); color: var(--emerald); border: 1px solid #a7f3d0;
+      display: inline-block;
+    }
+    .status-chip.pending { background: var(--gold-soft); color: #92400e; border-color: #fde68a; }
+    .status-chip.frozen { background: var(--rose-soft); color: var(--rose); border-color: #fecdd3; }
+    .status-chip.nfc-chip-badge { background: var(--cobalt-soft); color: var(--cobalt-deep); border-color: #bfdbfe; }
+
+    .group-body { display: grid; grid-template-columns: 126px 1fr; gap: 13px; align-items: center; }
+    .nfc-mini {
+      height: 84px; border-radius: 12px; padding: 10px; color: #fff;
+      display: flex; flex-direction: column; justify-content: space-between;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.25);
+    }
+    .nfc-top-row { display: flex; align-items: center; justify-content: space-between; }
+    .nfc-chip { width: 22px; height: 15px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.75); background: rgba(255,255,255,0.22); }
+    .nfc-code { font-size: 9.8px; font-weight: 700; }
+
+    .member-list { display: flex; flex-direction: column; gap: 6px; }
+    .member-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; font-size: 13px;
+    }
+    .member-label { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; flex: 1; min-width: 0; }
+    .member-name-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .member-meta { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .member-xp { font-weight: 800; color: var(--cobalt-deep); font-size: 12.5px; }
+    .streak-pill {
+      font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 6px;
+      background: var(--gold-soft); color: #92400e; border: 1px solid #fde68a;
+    }
+    .icon-btn {
+      border: 1px solid var(--line); background: #f8fafc; color: var(--muted);
+      border-radius: 7px; padding: 3px 7px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .icon-btn:hover { background: var(--cobalt-soft); color: var(--cobalt-deep); border-color: #bfdbfe; }
+
+    .group-actions { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 11px; }
+    .btn {
+      border: 1px solid var(--line); background: #fff; color: var(--ink);
+      border-radius: 9px; padding: 7px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .btn:hover:not(:disabled) { background: #f1f5f9; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--cobalt); color: #fff; border-color: var(--cobalt); }
+    .btn-primary:hover:not(:disabled) { background: var(--cobalt-deep); }
+    .btn-gold { background: var(--gold-warm); color: #1f1300; border-color: #eab308; }
+    .btn-gold:hover:not(:disabled) { background: #d97706; color: #fff; }
+    .btn-danger { background: var(--rose-soft); color: var(--rose); border-color: #fecdd3; }
+    .btn-emerald { background: var(--emerald); color: #fff; border-color: var(--emerald); }
+
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+    .form-field { display: flex; flex-direction: column; gap: 4px; }
+    .form-field label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .lookup-box { display: flex; gap: 8px; }
+    .input, select.input {
+      width: 100%; border: 1px solid var(--line-strong); border-radius: 10px;
+      padding: 9px 11px; font-size: 13px; font-family: inherit; background: #fff; color: var(--ink);
+    }
+    .privacy-note { margin-top: 9px; font-size: 11.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    .lookup-result {
+      margin-top: 14px; border-radius: 14px; border: 1px solid #bfdbfe;
+      background: linear-gradient(135deg, #eff6ff 0%, #ffffff 100%); padding: 15px;
+    }
+    .lookup-xp { font-size: 30px; font-weight: 800; color: var(--cobalt-deep); margin: 4px 0; }
+
+    /* Módulo de canje estudiantil dentro de Consulta */
+    .redeem-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 9px;
+      margin-top: 12px;
+    }
+    .redeem-card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .redeem-card.ready { border-color: #fde68a; background: #fffdf5; }
+    .redeem-title { font-size: 12px; font-weight: 800; color: var(--ink); }
+    .redeem-cost { font-size: 14.5px; font-weight: 800; color: var(--gold); }
+    .redeem-cap { font-size: 10.5px; color: var(--muted); }
+    .mini-track { height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .mini-fill { height: 100%; border-radius: 999px; background: var(--cobalt); }
+    .mini-fill.ready { background: var(--emerald); }
+
+    .voucher-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid #a7f3d0;
+      background: var(--emerald-soft);
+      font-size: 12.2px;
+      color: #064e3b;
+    }
+    .confirm-inline {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid #fcd34d;
+      background: var(--gold-soft);
+    }
+
+    /* Acordeón discreto de reglas XP y topes dentro del panel derecho */
+    .rules-details {
+      margin-top: 11px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: #f8fafc;
+      padding: 8px 11px;
+    }
+    .rules-details summary {
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cobalt-deep);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .rules-details summary::-webkit-details-marker { display: none; }
+    .rules-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .rule-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 9px; border-radius: 8px; border: 1px solid var(--line);
+      background: #ffffff; font-size: 11.8px;
+    }
+    .rule-gain { font-weight: 800; color: var(--emerald-deep); }
+    .rule-cost { font-weight: 800; color: #b45309; }
+
+    .rank-list { display: flex; flex-direction: column; gap: 8px; }
+    .rank-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 9px 11px; border-radius: 11px; border: 1px solid var(--line);
+      background: var(--surface-soft); font-size: 12.5px;
+    }
+    .rank-pos { font-weight: 800; color: var(--gold); min-width: 22px; }
+
+    .bar-chart { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+    .bar-row { display: grid; grid-template-columns: 205px 1fr 90px; gap: 12px; align-items: center; font-size: 12.5px; }
+    .bar-track { height: 14px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; }
+
+    /* Panel de gráfico de tendencias en Estadísticas */
+    .trend-panel {
+      margin-top: 18px;
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px 20px;
+    }
+    .trend-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin: 14px 0 16px;
+    }
+    .trend-kpi {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .trend-kpi-label { font-size: 12px; font-weight: 700; color: var(--muted); display: flex; align-items: center; gap: 7px; }
+    .trend-kpi-val { font-size: 22px; font-weight: 800; color: var(--ink); margin-top: 2px; }
+    .trend-delta {
+      font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+      background: var(--emerald-soft); color: var(--emerald-deep); border: 1px solid #a7f3d0;
+    }
+    .trend-legend { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .legend-btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line);
+      background: #fff; color: var(--ink); font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .legend-btn.off { opacity: 0.42; }
+    .trend-chart-wrap {
+      position: relative;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px 12px 8px;
+      overflow: hidden;
+    }
+    .trend-svg { width: 100%; height: auto; display: block; }
+    .trend-tooltip {
+      position: absolute;
+      pointer-events: none;
+      display: none;
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 11.5px;
+      line-height: 1.45;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.28);
+      z-index: 15;
+      min-width: 170px;
+    }
+
+    .locked-panel {
+      border: 1px dashed var(--line-strong); border-radius: 14px; padding: 24px 18px;
+      text-align: center; background: #f8fafc;
+    }
+    .locked-panel h3 { margin: 8px 0 6px; font-size: 15.5px; }
+    .locked-panel p { margin: 0 0 14px; font-size: 12.8px; color: var(--muted); }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .quick-grid { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
+
+    .sync-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      background: var(--emerald-soft); border: 1px solid #a7f3d0; border-radius: 14px;
+      padding: 14px 16px; margin-bottom: 14px;
+    }
+    .publish-box {
+      background: #f8fbff;
+      border: 1px solid #bfdbfe;
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .code-box {
+      background: #0f172a; color: #e2e8f0; border-radius: 12px; padding: 14px;
+      font-size: 11.5px; overflow-x: auto; max-height: 290px; line-height: 1.45;
+    }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.54);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 80;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 440px; background: #fff; border-radius: 18px;
+      padding: 22px; box-shadow: var(--shadow-md);
+    }
+
+    .footer {
+      max-width: 1320px; margin: 0 auto; padding: 16px 24px 30px;
+      border-top: 1px solid var(--line); display: flex; align-items: center;
+      justify-content: space-between; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted);
+    }
+    .footer-brand { display: flex; align-items: center; gap: 10px; }
+    .footer-logo {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(145deg, #0f172a 0%, #1e3a8a 100%);
+      border: 1px solid #2563eb; display: grid; place-items: center; flex-shrink: 0;
+    }
+
+    /* Cortes responsivos calibrados para mantener la interfaz de 2 columnas en escritorio y Preview */
+    @media (max-width: 740px) {
+      .hero-top { grid-template-columns: 1fr; }
+      .main-grid { grid-template-columns: 1fr; }
+      .pillars-grid, .pillars-grid.cols-3, .pillars-grid.cols-2, .redeem-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .cards-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .trend-summary-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 540px) {
+      .topbar-inner { padding: 10px 14px; }
+      .container { padding: 16px 14px 36px; }
+      .pillars-grid, .pillars-grid.cols-3, .pillars-grid.cols-2, .cards-gallery, .form-grid, .redeem-grid { grid-template-columns: 1fr; }
+      .group-body { grid-template-columns: 1fr; }
+      .lookup-box { flex-direction: column; }
+      .bar-row { grid-template-columns: 1fr; gap: 4px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-row">
+        <a class="brand" href="#top" onclick="setView('consulta'); return false;">
+          <div class="brand-logo-wrap" aria-hidden="true">
+            <svg width="32" height="32" viewBox="0 0 64 64" fill="none">
+              <defs>
+                <linearGradient id="vGradHdr" x1="8" y1="12" x2="36" y2="52" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#60a5fa"/><stop offset="100%" stop-color="#2563eb"/></linearGradient>
+                <linearGradient id="lGradHdr" x1="34" y1="12" x2="58" y2="52" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#d97706"/></linearGradient>
+              </defs>
+              <path d="M9 14L23.5 50L35.5 20" stroke="url(#vGradHdr)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M16.5 34.5C20.8 32 25.8 32 30 34.5" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>
+              <path d="M35 16C39.2 12 44.5 14 46.8 21L56 50" stroke="url(#lGradHdr)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M46.5 29L36.5 50" stroke="#f59e0b" stroke-width="5.8" stroke-linecap="round"/>
+              <circle cx="52" cy="15" r="3" fill="#fde68a"/>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-name">VerLab</div>
+            <div class="brand-sub">Banco de Puntos · Aula Digital</div>
+          </div>
+        </a>
+
+        <div class="header-actions">
+          <button type="button" id="nfcTopBtn" class="btn-nfc-top" onclick="startNfcContactMode()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+              <path d="M6 8.32a7.43 7.43 0 0 1 0 7.36"/><path d="M9.46 6.21a11.76 11.76 0 0 1 0 11.58"/><path d="M12.91 4.1a15.91 15.91 0 0 1 .01 15.8"/><path d="M16.37 2a20.16 20.16 0 0 1 0 20"/>
+            </svg>
+            <span id="nfcTopLabel">Contacto NFC</span>
+          </button>
+          <a class="btn-sheet sheet-link" href="#" target="_blank" rel="noopener noreferrer">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+            Ver Excel (Google Sheets)
+          </a>
+          <button id="teacherBtn" class="btn-teacher" onclick="openTeacherModal()">Modo Docente</button>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Navegación principal">
+        <button class="nav-btn active" data-view="consulta" onclick="setView('consulta')">Consulta</button>
+        <button class="nav-btn" data-view="docente" onclick="setView('docente')">Panel Docente</button>
+        <button class="nav-btn" data-view="rankings" onclick="setView('rankings')">Rankings</button>
+        <button class="nav-btn" data-view="estadisticas" onclick="setView('estadisticas')">Estadísticas</button>
+        <button class="nav-btn" data-view="drive" onclick="setView('drive')">Drive Sync</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <div id="toast" class="toast" role="status" aria-live="polite">
+      <span id="toastText"></span>
+      <button type="button" class="btn" style="padding:4px 9px;font-size:11px;" onclick="hideToast()">Cerrar</button>
+    </div>
+
+    <!-- Sección educativa -->
+    <section class="hero-card" aria-label="Propósito de VerLab">
+      <div class="hero-top">
+        <div>
+          <h1 class="hero-title">¿Por qué existe VerLab?</h1>
+          <p class="hero-desc" id="whySummary">VerLab adapta la iniciativa Edupuntos del profe Andy (@profeandy_, Chile) al contexto de nuestras aulas. Esta propuesta transforma una dinámica centrada solo en la nota en una cultura escolar participativa.</p>
+        </div>
+        <div class="prize-box">
+          <div class="prize-icon">★</div>
+          <div class="prize-meta">
+            <div class="prize-label">
+              <span>Premio al curso ganador</span>
+              <button type="button" class="prize-edit-btn" onclick="openPrizeModal()">Editar premio</button>
+            </div>
+            <div class="prize-text" id="prizeDisplay">Salida pedagógica y jornada recreativa para el grado con mayor avance acumulado</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="why-tabs" role="tablist">
+        <button class="why-tab active" data-why="problematica" onclick="setWhyTab('problematica', this)">Problemática</button>
+        <button class="why-tab" data-why="motivacion" onclick="setWhyTab('motivacion', this)">Motivación</button>
+        <button class="why-tab" data-why="participacion" onclick="setWhyTab('participacion', this)">Participación</button>
+        <button class="why-tab" data-why="autonomia" onclick="setWhyTab('autonomia', this)">Autonomía</button>
+        <button class="why-tab" data-why="equipo" onclick="setWhyTab('equipo', this)">Trabajo en Equipo</button>
+      </div>
+      <div id="whyContent" class="pillars-grid cols-2"></div>
+    </section>
+
+    <!-- Vista Consulta (Estudiante / Pública) — Fiel a la interfaz de referencia -->
+    <section id="view-consulta" class="main-grid">
+      <div class="stack">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Consulta privada de tarjeta NFC</h2>
+              <div class="panel-sub">Escribe tu código, acerca tu tarjeta NFC o pulsa una edición para ver tu avance y canjear beneficios.</div>
+            </div>
+          </div>
+          <div class="lookup-box">
+            <input id="lookupInput" class="input mono" placeholder="Ej: *** · D** · ** o tu código" onkeydown="if(event.key==='Enter')lookupCard()" />
+            <button class="btn btn-primary" onclick="lookupCard()">Consultar</button>
+          </div>
+          <div class="privacy-note">
+            <span>🔒</span>
+            <span>Privacidad activa: el sistema enmascara los dígitos con asteriscos (*) y protege los datos de tus compañeros.</span>
+          </div>
+          <div id="lookupResult"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Ediciones de tarjetas NFC por grado</h2>
+              <div class="panel-sub">Nueva asignación: Noveno (Negra Obsidiana), Décimo (Plateada Titanio) y Once (Dorada Premium).</div>
+            </div>
+          </div>
+          <div id="seriesSwatches" class="cards-gallery"></div>
+        </div>
+      </div>
+
+      <div class="stack">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Ranking General por Grado</h2>
+              <div class="panel-sub">Acumulado institucional (vista pública)</div>
+            </div>
+          </div>
+          <div id="generalRankHome" class="rank-list"></div>
+          <div style="margin-top:12px;padding:10px 12px;border-radius:10px;border:1px dashed var(--line-strong);background:#f8fafc;font-size:11.5px;color:var(--muted);text-align:center;">
+            El ranking por grupos y códigos NFC reales abre solo en <strong>Modo Docente</strong>.
+          </div>
+
+          <details class="rules-details">
+            <summary>
+              <span>Ver escala de acciones XP y topes de canje</span>
+              <span>▾</span>
+            </summary>
+            <div class="rules-list">
+              <div class="rule-item"><span>Participación asertiva</span><span class="rule-gain mono">+5 XP</span></div>
+              <div class="rule-item"><span>Investigación previa en casa</span><span class="rule-gain mono">+15 XP</span></div>
+              <div class="rule-item"><span>Práctica autónoma (suma racha)</span><span class="rule-gain mono">+15 XP</span></div>
+              <div class="rule-item"><span>Bono 3.ª práctica autónoma (x2)</span><span class="rule-gain mono">+30 XP</span></div>
+              <div class="rule-item"><span>Reto y roles grupales</span><span class="rule-gain mono">+20 XP</span></div>
+              <div class="rule-item"><span>Comodín grupal (mín. 60 XP)</span><span class="rule-cost mono">-60 XP</span></div>
+              <div class="rule-item"><span>+0.5 valoración de proceso (mín. 120 XP)</span><span class="rule-cost mono">-120 XP</span></div>
+              <div class="rule-item"><span>+0.5 evaluación periódica (mín. 220 XP)</span><span class="rule-cost mono">-220 XP</span></div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Vista Panel Docente (Protegida) -->
+    <section id="view-docente" class="main-grid" style="display:none;">
+      <div class="stack">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Grupos de Trabajo y Tarjetas NFC</h2>
+              <div class="panel-sub">Acerca una tarjeta NFC para abrir y marcar directo su grupo, o gestiona aquí cada estudiante.</div>
+            </div>
+            <div class="group-actions" style="margin-top:0;">
+              <button class="btn" onclick="selectAllInGrade(true)">Marcar grado</button>
+              <button class="btn" onclick="selectAllInGrade(false)">Limpiar</button>
+              <a class="btn-sheet sheet-link" style="padding:6px 11px;font-size:12px;" href="#" target="_blank" rel="noopener noreferrer">Abrir Excel</a>
+            </div>
+          </div>
+          <div id="gradeBar" class="grade-bar"></div>
+          <div id="groupsContainer"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Canjes estudiantiles (Hoja Canjes_Estudiantes)</h2>
+              <div class="panel-sub">Cada canje registra folio, costo, saldo anterior y saldo final.</div>
+            </div>
+            <div class="group-actions" style="margin-top:0;">
+              <button class="btn" onclick="exportRedemptionsCSV()">Exportar canjes CSV</button>
+              <a class="btn-sheet sheet-link" style="padding:6px 11px;font-size:12px;" href="#" target="_blank" rel="noopener noreferrer">Ver en Excel</a>
+            </div>
+          </div>
+          <div id="teacherRedemptionsBody"></div>
+        </div>
+      </div>
+
+      <div class="stack">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Registrar tarjeta y estudiante</h2>
+              <div class="panel-sub">Toca una tarjeta NFC física o escribe su código para agregar integrantes.</div>
+            </div>
+            <button type="button" class="btn-nfc-top" style="padding:5px 10px;font-size:11.5px;" onclick="readChipIntoRegistration()">Leer chip NFC</button>
+          </div>
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="newGrade">Grado y serie</label>
+              <select id="newGrade" class="input" onchange="suggestNextCardCode()">
+                <option value="A">Sexto (A) · Azul Cobalto</option>
+                <option value="B">Séptimo (B) · Naranja Coral</option>
+                <option value="C">Octavo (C) · Verde Esmeralda</option>
+                <option value="D">Noveno (D) · Negra Obsidiana</option>
+                <option value="E">Décimo (E) · Plateada Titanio</option>
+                <option value="F">Once (F) · Dorada Premium</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="newGroup">Grupo</label>
+              <input id="newGroup" type="number" min="1" max="20" value="1" class="input" onchange="suggestNextCardCode()" />
+            </div>
+            <div class="form-field">
+              <label for="newCardCode">Código NFC real</label>
+              <input id="newCardCode" class="input mono" placeholder="Ej: 678 · D01 · 01" />
+            </div>
+            <div class="form-field">
+              <label for="newNfcUid">Chip UID (opcional)</label>
+              <input id="newNfcUid" class="input mono" placeholder="Automático al acercar" />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="newStudentName">Nombre completo</label>
+              <input id="newStudentName" class="input" placeholder="Ej: Laura Sofía Martínez" onkeydown="if(event.key==='Enter')registerNewStudentCard()" />
+            </div>
+            <div class="form-field">
+              <label for="newInitialXp">XP inicial</label>
+              <input id="newInitialXp" type="number" min="0" value="0" class="input" />
+            </div>
+          </div>
+          <button class="btn btn-emerald" style="width:100%;" onclick="registerNewStudentCard()">Registrar estudiante en tarjeta</button>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Lectura de tarjeta y bono</h2>
+              <div class="panel-sub">Elige el criterio antes de guardar la evidencia.</div>
+            </div>
+            <span class="status-chip" id="streakBadge">Racha: --/3</span>
+          </div>
+          <div class="lookup-box" style="margin-bottom:8px;">
+            <input id="scanCodeInput" class="input mono" placeholder="Código real, UID o ID" oninput="syncScanStreak()" />
+            <select id="scanMode" class="input" onchange="syncScanStreak()">
+              <option value="part_5">Participación asertiva (+5 XP)</option>
+              <option value="home_15">Investigación previa en casa (+15 XP)</option>
+              <option value="auto_15" selected>Práctica autónoma (+15 XP · Racha)</option>
+              <option value="streak_30">Bono 3.ª práctica x2 (+30 XP)</option>
+              <option value="team_20">Reto y roles grupales (+20 XP)</option>
+            </select>
+          </div>
+          <div class="group-actions" style="margin-top:0;">
+            <button class="btn btn-primary" style="flex:1;" onclick="applyScannedCard()">Registrar lectura</button>
+            <button class="btn" onclick="undoLastMove()">Deshacer último</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Acciones Rápidas y Canjes</h2>
+            <span class="panel-sub" id="selectedCount">0 seleccionados</span>
+          </div>
+          <div class="quick-grid">
+            <button class="btn btn-primary" onclick="applyDelta(5, 'Participación asertiva', 'participacion')">+5 Participación</button>
+            <button class="btn btn-primary" onclick="applyDelta(15, 'Investigación previa en casa', 'investigacion')">+15 Investigación</button>
+            <button class="btn btn-primary" onclick="applyAutonomousBatch()">+15 Autónoma</button>
+            <button class="btn btn-primary" onclick="applyDelta(20, 'Reto y roles grupales')">+20 Reto / Roles</button>
+          </div>
+          <div class="quick-grid" style="margin-top:6px;">
+            <button class="btn btn-gold" onclick="applyRedemptionBatch('Comodín grupal', 60)">-60 Comodín grupal</button>
+            <button class="btn btn-gold" onclick="applyRedemptionBatch('+0.5 en valoración de proceso', 120)">-120 +0.5 Proceso</button>
+            <button class="btn btn-danger" onclick="applyRedemptionBatch('+0.5 en evaluación periódica', 220)">-220 +0.5 Periódica</button>
+          </div>
+          <div class="lookup-box" style="margin-bottom:8px; margin-top:8px;">
+            <input id="customDelta" type="number" class="input" placeholder="Ajuste (ej: 10 o -30)" />
+            <input id="customReason" class="input" placeholder="Motivo pedagógico" />
+          </div>
+          <button class="btn btn-primary" style="width:100%;" onclick="applyCustomDelta()">Aplicar a seleccionados</button>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Tabla del Grado (Códigos reales)</h2>
+            <button class="btn" onclick="exportCSV()">Exportar CSV</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Código NFC</th><th>Estudiante</th><th>Grupo</th><th>XP</th><th>Estado</th></tr></thead>
+              <tbody id="gradeTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Vista Rankings -->
+    <section id="view-rankings" class="main-grid" style="display:none;">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Ranking General por Grado (A–F)</h2>
+            <div class="panel-sub">Vista pública con acumulados totales por serie.</div>
+          </div>
+        </div>
+        <div id="generalRankFull" class="rank-list"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Ranking por Grupos y Códigos Reales</h2>
+            <div class="panel-sub">Acceso exclusivo para la docente.</div>
+          </div>
+          <div id="rankGradeBar" class="grade-bar" style="margin:0;"></div>
+        </div>
+        <div id="teacherRankingsContainer"></div>
+      </div>
+    </section>
+
+    <!-- Vista Estadísticas -->
+    <section id="view-estadisticas" class="panel" style="display:none;">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">Estadísticas Generales del Programa</h2>
+          <div class="panel-sub">Panorama agregado sin exponer nombres ni códigos individuales.</div>
+        </div>
+        <a class="btn-sheet sheet-link" href="#" target="_blank" rel="noopener noreferrer">Ver tablero en Excel</a>
+      </div>
+      <div id="statsCards" class="pillars-grid"></div>
+
+      <!-- Gráfico interactivo de tendencias -->
+      <div class="trend-panel">
+        <div class="panel-head" style="margin-bottom:10px;">
+          <div>
+            <h3 class="panel-title">Tendencia de Participación, Estudio Autónomo e Investigación</h3>
+            <div class="panel-sub">Inicia en 0 y se actualiza en vivo al registrar evidencias en Panel Docente.</div>
+          </div>
+        </div>
+        <div id="trendScopeBar" class="grade-bar" style="margin-bottom:10px;"></div>
+        <div id="trendSummaryCards" class="trend-summary-grid"></div>
+        <div id="trendLegend" class="trend-legend"></div>
+        <div class="trend-chart-wrap" id="trendChartWrap">
+          <div id="trendSvgHost"></div>
+          <div id="trendTooltip" class="trend-tooltip"></div>
+        </div>
+      </div>
+
+      <div style="margin-top:20px;">
+        <h3 class="panel-title" style="margin-bottom:4px;">Acumulado XP por Grado (A–F)</h3>
+        <div class="panel-sub" style="margin-bottom:10px;">Comparativo institucional según la paleta oficial de cada serie.</div>
+        <div id="statsBars" class="bar-chart"></div>
+      </div>
+    </section>
+
+    <!-- Vista Drive Sync y Publicación Móvil -->
+    <section id="view-drive" class="panel" style="display:none;">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">Conexión con Google Drive y Publicación Móvil</h2>
+          <div class="panel-sub">Sincroniza con tu libro en Drive y publica el archivo con HTTPS para leer tarjetas NFC desde tu celular.</div>
+        </div>
+      </div>
+
+      <div class="sync-banner">
+        <div>
+          <div style="font-weight:800;font-size:14px;color:#065f46;">VERLAB - Banco de Puntos (Base NFC)</div>
+          <div style="font-size:12px;color:#047857;" id="syncStatusText">Guarda la URL de tu Google Sheet y tu Web App de Apps Script (/exec).</div>
+        </div>
+        <a class="btn btn-emerald sheet-link" style="text-decoration:none;" href="#" target="_blank" rel="noopener noreferrer">Abrir Google Sheet</a>
+      </div>
+
+      <div class="publish-box">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+          <div>
+            <div style="font-weight:800;font-size:13.5px;color:var(--cobalt-deep);">Publicar para usar con contacto NFC en tu celular</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:3px;">1. Descarga <strong>index.html</strong> · 2. Arrástralo a <strong>app.netlify.com/drop</strong> o súbelo a <strong>GitHub Pages</strong> · 3. Abre el enlace <code>https://...</code> en Chrome de tu celular.</div>
+          </div>
+          <button type="button" class="btn btn-primary" onclick="downloadPublishableHtml()">Descargar index.html para publicar</button>
+        </div>
+      </div>
+
+      <div class="form-field" style="margin-bottom:10px;">
+        <label for="sheetUrlInput">URL de tu hoja de Google Sheets</label>
+        <input id="sheetUrlInput" class="input" placeholder="https://docs.google.com/spreadsheets/d/.../edit" />
+      </div>
+      <div class="lookup-box" style="margin-bottom:12px;">
+        <input id="scriptUrl" class="input" placeholder="Pega tu URL de Web App de Google Apps Script (.../exec)" />
+        <button class="btn btn-primary" onclick="saveDriveUrls()">Guardar URLs</button>
+      </div>
+      <div class="group-actions" style="margin-bottom:16px;">
+        <button class="btn btn-primary" onclick="syncToSheet()">Enviar cambios a Excel (POST)</button>
+        <button class="btn" onclick="pullFromSheet()">Cargar desde Excel (GET)</button>
+        <button class="btn" onclick="openPrizeModal()">Editar premio</button>
+        <button class="btn" onclick="exportBackupJSON()">Exportar respaldo JSON</button>
+        <label class="btn" style="display:inline-flex;align-items:center;cursor:pointer;">
+          Importar JSON
+          <input type="file" accept=".json,application/json" style="display:none;" onchange="importBackupJSON(event)" />
+        </label>
+        <button class="btn btn-danger" onclick="openResetConfirm()">Vaciar base (dejar en 0)</button>
+      </div>
+      <div id="resetConfirmBox" style="display:none;margin-bottom:14px;padding:12px;border-radius:12px;border:1px solid #fecdd3;background:var(--rose-soft);">
+        <div style="font-size:13px;font-weight:700;color:var(--rose);margin-bottom:8px;">¿Confirmas que deseas vaciar todos los estudiantes, puntos y canjes locales?</div>
+        <div class="group-actions" style="margin-top:0;">
+          <button class="btn btn-danger" onclick="confirmResetEmptyData()">Sí, dejar en cero</button>
+          <button class="btn" onclick="closeResetConfirm()">Cancelar</button>
+        </div>
+      </div>
+
+      <details style="margin-top:8px;">
+        <summary style="cursor:pointer;font-weight:800;font-size:13px;color:var(--cobalt-deep);margin-bottom:8px;">Ver código actualizado de Google Apps Script (Código.gs)</summary>
+        <div style="margin-bottom:8px;">
+          <button type="button" class="btn" onclick="copyAppsScript()">Copiar Código.gs</button>
+        </div>
+        <pre class="code-box mono" id="appsScriptPreview"></pre>
+      </details>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-brand">
+      <div class="footer-logo" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 64 64" fill="none">
+          <defs>
+            <linearGradient id="vGradFtr" x1="8" y1="12" x2="36" y2="52" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#60a5fa"/><stop offset="100%" stop-color="#2563eb"/></linearGradient>
+            <linearGradient id="lGradFtr" x1="34" y1="12" x2="58" y2="52" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#d97706"/></linearGradient>
+          </defs>
+          <path d="M9 14L23.5 50L35.5 20" stroke="url(#vGradFtr)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M16.5 34.5C20.8 32 25.8 32 30 34.5" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>
+          <path d="M35 16C39.2 12 44.5 14 46.8 21L56 50" stroke="url(#lGradFtr)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M46.5 29L36.5 50" stroke="#f59e0b" stroke-width="5.8" stroke-linecap="round"/>
+          <circle cx="52" cy="15" r="3" fill="#fde68a"/>
+        </svg>
+      </div>
+      <span>VerLab · Banco de Puntos — Inspirado en Edupuntos (@profeandy_, Chile) · © Maryuri Vera</span>
+    </div>
+    <span>Todos los derechos reservados</span>
+  </footer>
+
+  <!-- Modal Acceso Docente (sin revelar la clave) -->
+  <div id="teacherModal" class="modal-backdrop" onclick="if(event.target===this)closeTeacherModal()">
+    <div class="modal-card">
+      <h3 style="margin:0 0 6px;">Acceso Docente</h3>
+      <p style="margin:0 0 12px; font-size:13px; color:var(--muted);">Ingresa tu clave personal para habilitar registro de tarjetas, contacto NFC por grupo y ranking interno.</p>
+      <div style="position:relative; margin-bottom:12px;">
+        <input id="teacherKeyInput" type="password" class="input" placeholder="Ingresa tu clave docente" style="padding-right:86px;" onkeydown="if(event.key==='Enter')unlockTeacher()" />
+        <button type="button" id="toggleKeyBtn" onclick="toggleTeacherKey()" style="position:absolute; right:8px; top:50%; transform:translateY(-50%); border:1px solid var(--line); background:#f8fafc; color:var(--ink); border-radius:8px; padding:5px 9px; font-size:11.5px; font-weight:700; cursor:pointer;">Mostrar</button>
+      </div>
+      <div class="group-actions">
+        <button class="btn btn-primary" style="flex:1;" onclick="unlockTeacher()">Ingresar</button>
+        <button class="btn" onclick="closeTeacherModal()">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Contacto NFC (Fallback en escritorio o prueba rápida) -->
+  <div id="nfcModal" class="modal-backdrop" onclick="if(event.target===this)closeNfcModal()">
+    <div class="modal-card">
+      <h3 style="margin:0 0 6px;">Acceso directo por contacto NFC</h3>
+      <p style="margin:0 0 10px; font-size:12.8px; color:var(--muted);" id="nfcModalDesc">
+        En Chrome para Android sobre HTTPS el lector físico se activa automáticamente. Desde computador o vista previa puedes simular el contacto ingresando un código o UID:
+      </p>
+      <div class="form-field" style="margin-bottom:10px;">
+        <label for="nfcManualInput">Código de tarjeta o chip UID</label>
+        <input id="nfcManualInput" class="input mono" placeholder="Ej: 678 · A01 · 01 o 04:A1:2B:9C" onkeydown="if(event.key==='Enter')submitManualNfcContact()" />
+      </div>
+      <div style="font-size:11.5px;color:var(--muted);background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin-bottom:12px;line-height:1.45;">
+        <strong>¿Usas stickers con NFC Tools (Android/iPhone)?</strong> En <em>Panel Docente</em> pulsa <strong>Enlace NFC</strong> en cada grupo para copiar su URL directa y grabarla en la tarjeta.
+      </div>
+      <div class="group-actions" style="margin-top:0;">
+        <button class="btn btn-primary" style="flex:1;" onclick="submitManualNfcContact()">Abrir grupo / tarjeta</button>
+        <button class="btn" onclick="closeNfcModal()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Editar Premio -->
+  <div id="prizeModal" class="modal-backdrop" onclick="if(event.target===this)closePrizeModal()">
+    <div class="modal-card">
+      <h3 style="margin:0 0 6px;">Editar premio al curso ganador</h3>
+      <p style="margin:0 0 12px; font-size:13px; color:var(--muted);">Define la meta colectiva del encabezado de VerLab.</p>
+      <input id="prizeInput" class="input" placeholder="Ej: Jornada recreativa para el curso líder" style="margin-bottom:12px;" onkeydown="if(event.key==='Enter')savePrizeModal()" />
+      <div class="group-actions">
+        <button class="btn btn-primary" style="flex:1;" onclick="savePrizeModal()">Guardar premio</button>
+        <button class="btn" onclick="closePrizeModal()">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Editar Estudiante / Tarjeta -->
+  <div id="editStudentModal" class="modal-backdrop" onclick="if(event.target===this)closeEditStudentModal()">
+    <div class="modal-card">
+      <h3 style="margin:0 0 6px;">Editar tarjeta y estudiante</h3>
+      <p style="margin:0 0 12px; font-size:13px; color:var(--muted);">Actualiza el nombre real, el código NFC, el UID o el grupo.</p>
+      <input type="hidden" id="editStudentId" />
+      <div class="form-field" style="margin-bottom:9px;">
+        <label for="editStudentName">Nombre completo</label>
+        <input id="editStudentName" class="input" />
+      </div>
+      <div class="form-grid">
+        <div class="form-field"><label for="editStudentCode">Código NFC real</label><input id="editStudentCode" class="input mono" /></div>
+        <div class="form-field"><label for="editStudentUid">Chip UID</label><input id="editStudentUid" class="input mono" placeholder="Opcional" /></div>
+        <div class="form-field"><label for="editStudentGroup">Grupo</label><input id="editStudentGroup" class="input" placeholder="Grupo 1" /></div>
+        <div class="form-field">
+          <label for="editStudentGrade">Serie / Grado</label>
+          <select id="editStudentGrade" class="input">
+            <option value="A">Sexto (A) · Azul Cobalto</option>
+            <option value="B">Séptimo (B) · Naranja Coral</option>
+            <option value="C">Octavo (C) · Verde Esmeralda</option>
+            <option value="D">Noveno (D) · Negra Obsidiana</option>
+            <option value="E">Décimo (E) · Plateada Titanio</option>
+            <option value="F">Once (F) · Dorada Premium</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-field" style="margin-bottom:10px;">
+        <label for="editStudentXp">XP actual</label>
+        <input id="editStudentXp" type="number" min="0" class="input" />
+      </div>
+      <div class="group-actions">
+        <button class="btn btn-primary" style="flex:1;" onclick="saveEditedStudent()">Guardar cambios</button>
+        <button class="btn btn-danger" onclick="deleteEditedStudent()">Eliminar</button>
+        <button class="btn" onclick="closeEditStudentModal()">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Paleta oficial de series A–F (Noveno negro, Décimo plata, Once dorado)
+    const GRADES = [
+      { code: 'A', grade: 'Sexto', color: 'Azul Cobalto', grad: 'linear-gradient(135deg,#1d4ed8,#0f172a)', dot: '#1d4ed8', soft: '#eff6ff' },
+      { code: 'B', grade: 'Séptimo', color: 'Naranja Coral', grad: 'linear-gradient(135deg,#ea580c,#7c2d12)', dot: '#ea580c', soft: '#fff7ed' },
+      { code: 'C', grade: 'Octavo', color: 'Verde Esmeralda', grad: 'linear-gradient(135deg,#059669,#064e3b)', dot: '#059669', soft: '#ecfdf5' },
+      { code: 'D', grade: 'Noveno', color: 'Negra Obsidiana', grad: 'linear-gradient(135deg,#334155,#020617)', dot: '#0f172a', soft: '#f1f5f9' },
+      { code: 'E', grade: 'Décimo', color: 'Plateada Titanio', grad: 'linear-gradient(135deg,#94a3b8,#334155)', dot: '#64748b', soft: '#f8fafc' },
+      { code: 'F', grade: 'Once', color: 'Dorada Premium', grad: 'linear-gradient(135deg,#f59e0b,#78350f)', dot: '#d97706', soft: '#fffbeb' }
+    ];
+
+    const REDEMPTION_CATALOG = [
+      { key: 'comodin', label: 'Comodín grupal', cost: 60, desc: 'Beneficio aplicable al equipo de trabajo' },
+      { key: 'proceso', label: '+0.5 en valoración de proceso', cost: 120, desc: 'Mejora sobre una nota de seguimiento' },
+      { key: 'periodica', label: '+0.5 en evaluación periódica', cost: 220, desc: 'Mejora sobre la evaluación de periodo' }
+    ];
+
+    const DEFAULT_SHEET_ID = '1ZWvY7u0w1o41HmLWLLzvNUDC2URnofey0Od0TAyxglE';
+    const DEFAULT_SHEET_URL = 'https://docs.google.com/spreadsheets/d/' + DEFAULT_SHEET_ID + '/edit';
+    const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzW5xU9qkThxJeuLuM4NToiIFVUjyAlwsW1nrFBMPCsGPrUUBbraHVeMgQNdscGB_M69w/exec';
+    const STORAGE_KEY = 'verlab_app_v2'; // Base limpia en cero
+    const KEY_DIGEST = '4c9b0e60bfd37903';
+
+    const APPS_SCRIPT_CODE = [
+      "const GRADE_NAMES = { A: 'Sexto', B: 'Séptimo', C: 'Octavo', D: 'Noveno', E: 'Décimo', F: 'Once' };",
+      "const GRADE_COLORS = { A: 'Azul Cobalto', B: 'Naranja Coral', C: 'Verde Esmeralda', D: 'Negra Obsidiana', E: 'Plateada Titanio', F: 'Dorada Premium' };",
+      "const REDEMPTION_CATALOG = { 'Comodín grupal': 60, '+0.5 en valoración de proceso': 120, '+0.5 en evaluación periódica': 220 };",
+      "",
+      "function jsonOut(obj) {",
+      "  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);",
+      "}",
+      "",
+      "function findRowByFirstCol(sheet, value) {",
+      "  const data = sheet.getDataRange().getValues();",
+      "  for (let i = 1; i < data.length; i++) {",
+      "    if (String(data[i][0]) === String(value)) return i + 1;",
+      "  }",
+      "  return -1;",
+      "}",
+      "",
+      "function doGet() {",
+      "  const ss = SpreadsheetApp.getActiveSpreadsheet();",
+      "  const baseSheet = ss.getSheetByName('Base_NFC');",
+      "  const configSheet = ss.getSheetByName('Configuracion');",
+      "  const redeemSheet = ss.getSheetByName('Canjes_Estudiantes');",
+      "  const baseValues = baseSheet ? baseSheet.getDataRange().getValues() : [];",
+      "  if (baseValues.length) baseValues.shift();",
+      "  const students = baseValues.filter((r) => String(r[0] || '').trim() !== '').map((r) => ({",
+      "    id: String(r[0]), cardCode: String(r[1]), gradeCode: String(r[2]).toUpperCase(),",
+      "    grade: String(r[3] || GRADE_NAMES[String(r[2]).toUpperCase()] || ''), groupName: String(r[4] || 'Grupo 1'),",
+      "    name: String(r[5] || ''), xp: Number(r[6]) || 0, status: String(r[7] || 'Activa'),",
+      "    autoStreak: Number(r[8]) || 0, eventsCount: Number(r[9]) || 0, nfcUid: String(r[11] || ''), logs: []",
+      "  }));",
+      "  const redemptions = [];",
+      "  if (redeemSheet) {",
+      "    const rVals = redeemSheet.getDataRange().getValues();",
+      "    for (let i = 1; i < rVals.length; i++) {",
+      "      const r = rVals[i];",
+      "      if (!String(r[0] || '').trim()) continue;",
+      "      redemptions.push({",
+      "        folio: String(r[0]), timestamp: r[1] ? new Date(r[1]).toISOString() : '', studentId: String(r[2] || ''),",
+      "        cardCode: String(r[3] || ''), name: String(r[4] || ''), gradeCode: String(r[5] || ''),",
+      "        grade: String(r[6] || ''), groupName: String(r[7] || ''), benefit: String(r[8] || ''),",
+      "        costXp: Number(r[9]) || 0, previousBalance: Number(r[10]) || 0, newBalance: Number(r[11]) || 0,",
+      "        origin: String(r[12] || 'Estudiante'), deliveryStatus: String(r[13] || 'Pendiente'), observation: String(r[14] || '')",
+      "      });",
+      "    }",
+      "  }",
+      "  let prize = '';",
+      "  if (configSheet) {",
+      "    const cfgVals = configSheet.getDataRange().getValues();",
+      "    for (let i = 0; i < cfgVals.length; i++) {",
+      "      if (String(cfgVals[i][0]).toLowerCase().indexOf('premio') !== -1 && cfgVals[i][1]) { prize = String(cfgVals[i][1]); break; }",
+      "    }",
+      "  }",
+      "  return jsonOut({ ok: true, prize, colors: GRADE_COLORS, students, redemptions, updatedAt: new Date().toISOString() });",
+      "}",
+      "",
+      "function upsertRedemption(redeemSheet, r, now) {",
+      "  if (!redeemSheet || !r || !r.folio) return;",
+      "  const serie = String(r.gradeCode || '').toUpperCase();",
+      "  const costVal = Number(r.costXp) || 0;",
+      "  const rowData = [",
+      "    String(r.folio), r.timestamp ? new Date(r.timestamp) : now, String(r.studentId || ''),",
+      "    String(r.cardCode || ''), String(r.name || ''), serie, String(r.grade || GRADE_NAMES[serie] || serie),",
+      "    String(r.groupName || 'Grupo 1'), String(r.benefit || ''), costVal > 0 ? -Math.abs(costVal) : costVal,",
+      "    Number(r.previousBalance) || 0, Number(r.newBalance) || 0, String(r.origin || 'Estudiante'),",
+      "    String(r.deliveryStatus || 'Pendiente'), String(r.observation || '')",
+      "  ];",
+      "  const existingRow = findRowByFirstCol(redeemSheet, r.folio);",
+      "  if (existingRow > 0) redeemSheet.getRange(existingRow, 1, 1, rowData.length).setValues([rowData]);",
+      "  else redeemSheet.appendRow(rowData);",
+      "}",
+      "",
+      "function doPost(e) {",
+      "  const lock = LockService.getScriptLock();",
+      "  lock.waitLock(15000);",
+      "  try {",
+      "    const ss = SpreadsheetApp.getActiveSpreadsheet();",
+      "    const baseSheet = ss.getSheetByName('Base_NFC');",
+      "    const logSheet = ss.getSheetByName('Historial_Movimientos');",
+      "    const configSheet = ss.getSheetByName('Configuracion');",
+      "    const redeemSheet = ss.getSheetByName('Canjes_Estudiantes');",
+      "    const payload = JSON.parse(e.postData.contents);",
+      "    const now = new Date();",
+      "",
+      "    if (payload.action === 'redeem' && payload.redemption) {",
+      "      const r = payload.redemption;",
+      "      const rowIdx = baseSheet ? findRowByFirstCol(baseSheet, r.studentId) : -1;",
+      "      if (rowIdx > 0) {",
+      "        const cur = baseSheet.getRange(rowIdx, 1, 1, 11).getValues()[0];",
+      "        const reqCost = REDEMPTION_CATALOG[r.benefit] || Math.abs(Number(r.costXp) || 0);",
+      "        if (String(cur[7] || 'Activa') !== 'Activa') return jsonOut({ ok: false, error: 'Tarjeta congelada.' });",
+      "        if (reqCost <= 0 || (Number(cur[6]) || 0) < reqCost) return jsonOut({ ok: false, error: 'Saldo insuficiente.' });",
+      "        const finalXp = (Number(cur[6]) || 0) - reqCost;",
+      "        cur[6] = finalXp; cur[10] = now;",
+      "        baseSheet.getRange(rowIdx, 1, 1, 11).setValues([cur]);",
+      "        r.costXp = -reqCost; r.previousBalance = finalXp + reqCost; r.newBalance = finalXp;",
+      "        upsertRedemption(redeemSheet, r, now);",
+      "        if (logSheet) logSheet.appendRow([now, cur[1], cur[5], cur[2], cur[4], -reqCost, 'Canje: ' + r.benefit, finalXp]);",
+      "        return jsonOut({ ok: true, folio: r.folio, newBalance: finalXp });",
+      "      }",
+      "      upsertRedemption(redeemSheet, r, now);",
+      "      return jsonOut({ ok: true, folio: r.folio });",
+      "    }",
+      "",
+      "    if (payload.action === 'update_redemption_status' && payload.folio && redeemSheet) {",
+      "      const rowIdx = findRowByFirstCol(redeemSheet, payload.folio);",
+      "      if (rowIdx > 0) {",
+      "        redeemSheet.getRange(rowIdx, 14).setValue(String(payload.deliveryStatus || 'Entregado'));",
+      "        return jsonOut({ ok: true, folio: payload.folio });",
+      "      }",
+      "      return jsonOut({ ok: false, error: 'Folio no encontrado' });",
+      "    }",
+      "",
+      "    const students = payload.students || [];",
+      "    const movementLogs = payload.movementLogs || [];",
+      "    const redemptions = payload.redemptions || [];",
+      "    if (payload.prize && configSheet) {",
+      "      const cfgVals = configSheet.getDataRange().getValues();",
+      "      for (let i = 0; i < cfgVals.length; i++) {",
+      "        if (String(cfgVals[i][0]).toLowerCase().indexOf('premio') !== -1) { configSheet.getRange(i + 1, 2).setValue(payload.prize); break; }",
+      "      }",
+      "    }",
+      "    if (baseSheet && students.length > 0) {",
+      "      if (!String(baseSheet.getRange(1, 12).getValue() || '').trim()) baseSheet.getRange(1, 12).setValue('Chip_UID');",
+      "      const existing = baseSheet.getDataRange().getValues();",
+      "      const idToRow = {};",
+      "      for (let i = 1; i < existing.length; i++) idToRow[String(existing[i][0])] = i + 1;",
+      "      const newRows = [];",
+      "      students.forEach((s) => {",
+      "        const serie = String(s.gradeCode || 'A').toUpperCase();",
+      "        const row = [String(s.id), String(s.cardCode || ''), serie, GRADE_NAMES[serie] || serie, String(s.groupName || 'Grupo 1'), String(s.name || ''), Math.max(0, Number(s.xp) || 0), String(s.status || 'Activa'), Number(s.autoStreak) || 0, Number(s.eventsCount) || 0, now, String(s.nfcUid || '')];",
+      "        if (idToRow[String(s.id)]) baseSheet.getRange(idToRow[String(s.id)], 1, 1, row.length).setValues([row]);",
+      "        else newRows.push(row);",
+      "      });",
+      "      if (newRows.length > 0) baseSheet.getRange(baseSheet.getLastRow() + 1, 1, newRows.length, newRows[0].length).setValues(newRows);",
+      "    }",
+      "    if (logSheet && movementLogs.length > 0) {",
+      "      const rows = movementLogs.map((m) => [m.timestamp ? new Date(m.timestamp) : now, String(m.cardCode || ''), String(m.name || ''), String(m.gradeCode || ''), String(m.groupName || ''), Number(m.delta) || 0, String(m.label || 'Registro VerLab'), Math.max(0, Number(m.balanceAfter) || 0)]);",
+      "      logSheet.getRange(logSheet.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows);",
+      "    }",
+      "    if (redeemSheet && redemptions.length > 0) redemptions.forEach((r) => upsertRedemption(redeemSheet, r, now));",
+      "    return jsonOut({ ok: true, updated: students.length });",
+      "  } finally {",
+      "    lock.releaseLock();",
+      "  }",
+      "}"
+    ].join('\n');
+
+    // Tendencias limpias en cero al iniciar
+    function emptyTrends() {
+      const obj = {};
+      GRADES.forEach((g) => {
+        obj[g.code] = {
+          participacion: [0, 0, 0, 0, 0, 0],
+          autonomia: [0, 0, 0, 0, 0, 0],
+          investigacion: [0, 0, 0, 0, 0, 0]
+        };
+      });
+      return obj;
+    }
+
+    // Estado inicial completamente en cero (sin nombres ni puntos por defecto)
+    function emptyState() {
+      return {
+        schemaVersion: 5,
+        prize: 'Salida pedagógica y jornada recreativa para el grado con mayor avance acumulado',
+        sheetUrl: DEFAULT_SHEET_URL,
+        scriptUrl: DEFAULT_SCRIPT_URL,
+        lastSync: '',
+        pendingLogs: [],
+        redemptions: [],
+        nfcGroupLinks: {},
+        trends: emptyTrends(),
+        students: []
+      };
+    }
+
+    // Verificación por hash doble FNV-1a sin exponer la clave en texto plano
+    function fnv1a32(str) {
+      let h = 0x811c9dc5;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 0x01000193) >>> 0;
+      }
+      return ('00000000' + h.toString(16)).slice(-8);
+    }
+
+    function verifyTeacherPass(input) {
+      const rev = input.split('').reverse().join('');
+      return (fnv1a32('vL#9' + input + '!26') + fnv1a32('mV$' + rev + '@ed')) === KEY_DIGEST;
+    }
+
+    function maskCodeDigits(code) { return String(code || '').replace(/\d/g, '*'); }
+    function normalizeUid(uid) { return String(uid || '').trim().toUpperCase(); }
+    function escapeHtml(text) {
+      return String(text || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function copyTextSafe(text, okMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(okMsg || 'Copiado al portapapeles.', 'success');
+      } catch (_) {
+        showToast('No fue posible copiar automáticamente.', 'warn');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function showToast(msg, type = 'info') {
+      const el = document.getElementById('toast');
+      el.className = 'toast show ' + type;
+      document.getElementById('toastText').textContent = msg;
+    }
+    function hideToast() { document.getElementById('toast').classList.remove('show'); }
+
+    let state = loadState();
+    let teacherUnlocked = false;
+    let activeGrade = 'A';
+    let rankGrade = 'ALL';
+    let trendScope = 'ALL';
+    let trendVisible = { participacion: true, autonomia: true, investigacion: true };
+    let selectedIds = new Set();
+    let currentLookupStudentId = null;
+    let pendingRedeemOptionKey = null;
+    let lastVoucher = null;
+    let highlightedGroupKey = null;
+    let pendingNfcContactAfterUnlock = null;
+
+    // Estado del lector físico Web NFC (Android Chrome)
+    let nfcReader = null;
+    let nfcAbortCtrl = null;
+    let nfcScanning = false;
+    let nfcCaptureMode = null; // null | { type: 'register' } | { type: 'bindGroup', gradeCode, groupName, cardCode }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.students)) {
+            parsed.schemaVersion = 5;
+            parsed.sheetUrl = parsed.sheetUrl || DEFAULT_SHEET_URL;
+            parsed.scriptUrl = parsed.scriptUrl || DEFAULT_SCRIPT_URL;
+            parsed.pendingLogs = parsed.pendingLogs || [];
+            parsed.redemptions = parsed.redemptions || [];
+            parsed.nfcGroupLinks = parsed.nfcGroupLinks || {};
+            parsed.trends = parsed.trends || emptyTrends();
+            parsed.lastSync = parsed.lastSync || '';
+            return parsed;
+          }
+        }
+      } catch (_) {}
+      return emptyState();
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+    }
+
+    function bindSheetLinks() {
+      const url = (state.sheetUrl || DEFAULT_SHEET_URL).trim();
+      document.querySelectorAll('.sheet-link').forEach((a) => {
+        a.setAttribute('href', url);
+      });
+    }
+
+    function recordTrendHit(gradeCode, category) {
+      if (!category || !gradeCode) return;
+      state.trends = state.trends || emptyTrends();
+      if (!state.trends[gradeCode]) {
+        state.trends[gradeCode] = { participacion: [0,0,0,0,0,0], autonomia: [0,0,0,0,0,0], investigacion: [0,0,0,0,0,0] };
+      }
+      if (state.trends[gradeCode][category]) {
+        state.trends[gradeCode][category][5] = (Number(state.trends[gradeCode][category][5]) || 0) + 1;
+      }
+    }
+
+    function guardTeacher() {
+      if (!teacherUnlocked) { openTeacherModal(); return false; }
+      return true;
+    }
+
+    function setView(view) {
+      if (view === 'docente' && !teacherUnlocked) { openTeacherModal(); return; }
+      ['consulta', 'docente', 'rankings', 'estadisticas', 'drive'].forEach((v) => {
+        document.getElementById('view-' + v).style.display = v === view ? '' : 'none';
+      });
+      document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+      renderAll();
+    }
+
+    // Pestañas pedagógicas sin citas de fuentes y con el texto exacto solicitado
+    function setWhyTab(tab, el) {
+      document.querySelectorAll('.why-tab').forEach((b) => b.classList.remove('active'));
+      if (el) el.classList.add('active');
+      const box = document.getElementById('whyContent');
+      const summary = document.getElementById('whySummary');
+
+      if (tab === 'problematica') {
+        box.className = 'pillars-grid cols-2';
+        summary.textContent = 'VerLab adapta la iniciativa Edupuntos del profe Andy (@profeandy_, Chile) al contexto de nuestras aulas. Esta propuesta transforma una dinámica centrada solo en la nota en una cultura escolar participativa.';
+        box.innerHTML =
+          '<div class="pillar-card highlight"><div class="pillar-head"><span class="pillar-badge">!</span>Barreras de la nota única</div><p class="pillar-body">Cuando la evaluación depende solo de una nota final, el temor al error frena la participación. Muchos estudiantes evitan intervenir por miedo a una penalización y delegan el esfuerzo en pocos compañeros.</p></div>' +
+          '<div class="pillar-card"><div class="pillar-head"><span class="pillar-badge">✓</span>Respuesta pedagógica de VerLab</div><p class="pillar-body">VerLab construye un entorno de consulta privada, acuerdos claros y acompañamiento constante. Cada estudiante participa con tranquilidad, asume su proceso y aporta al grupo con confianza.</p></div>';
+      } else if (tab === 'motivacion') {
+        box.className = 'pillars-grid cols-2';
+        summary.textContent = 'La motivación crece cuando el aula reconoce la constancia, la curiosidad y la reflexión. Cada estudiante percibe su proceso más allá de una nota y consolida hábitos de estudio autónomo.';
+        box.innerHTML =
+          '<div class="pillar-card highlight"><div class="pillar-head"><span class="pillar-badge">M</span>Reconocimiento del proceso</div><p class="pillar-body">El docente valora la constancia, la curiosidad y la reflexión sobre cada estrategia. Cada estudiante nota su avance real más allá de una calificación aislada.</p></div>' +
+          '<div class="pillar-card"><div class="pillar-head"><span class="pillar-badge">H</span>Hábitos de estudio autónomo</div><p class="pillar-body">Los acuerdos claros y el acompañamiento diario fortalecen la disciplina personal. El aula respalda el esfuerzo sostenido y la mejora continua.</p></div>';
+      } else if (tab === 'participacion') {
+        box.className = 'pillars-grid cols-2';
+        summary.textContent = 'La participación promueve un ambiente de aprendizaje respetuoso y activo. El aula premia las intervenciones que generan discusión y aportes significativos para todo el grupo.';
+        box.innerHTML =
+          '<div class="pillar-card highlight"><div class="pillar-head"><span class="pillar-badge">P</span>Aportes que impulsan el diálogo</div><p class="pillar-body">Intervenir con preguntas, argumentos o estrategias enriquece la clase. El aula reconoce y premia las participaciones que abren discusión y construyen comprensión colectiva.</p></div>' +
+          '<div class="pillar-card"><div class="pillar-head"><span class="pillar-badge">E</span>El error como oportunidad de mejora</div><p class="pillar-body">El docente analiza los desaciertos como oportunidades de mejora y ayuda a prevenir errores con apoyo de los compañeros y del propio docente. Esta mirada fortalece la seguridad al intervenir.</p></div>';
+      } else if (tab === 'autonomia') {
+        box.className = 'pillars-grid cols-2';
+        summary.textContent = 'La investigación previa en casa, la práctica independiente y la metacognición consolidan hábitos de estudio duraderos.';
+        box.innerHTML =
+          '<div class="pillar-card highlight"><div class="pillar-head"><span class="pillar-badge">A</span>Estudio autónomo y metacognición</div><p class="pillar-body">Cada estudiante planifica su ruta, revisa sus procedimientos y contrasta estrategias en recursos físicos o digitales. La constancia impulsa la autorregulación.</p></div>' +
+          '<div class="pillar-card"><div class="pillar-head"><span class="pillar-badge">CO</span>Referentes curriculares</div><p class="pillar-body">La propuesta articula los Lineamientos Curriculares, los Derechos Básicos de Aprendizaje (DBA) y los Estándares Básicos de Competencias.</p></div>';
+      } else {
+        box.className = 'pillars-grid cols-3';
+        summary.textContent = 'El trabajo en equipo supera el reparto de tareas: cultiva la empatía, el liderazgo compartido, la toma de decisiones conjuntas y la retroalimentación entre pares.';
+        box.innerHTML =
+          '<div class="pillar-card highlight"><div class="pillar-head"><span class="pillar-badge">RP</span>Retroalimentación entre pares</div><p class="pillar-body">Cada compañero aporta crítica constructiva sobre el fondo del argumento, con profundidad y detalle frente a la simple alabanza.</p></div>' +
+          '<div class="pillar-card warm"><div class="pillar-head"><span class="pillar-badge gold">EL</span>Empatía y liderazgo compartido</div><p class="pillar-body">El equipo apoya el trabajo de sus compañeros y organiza acuerdos comunes con corresponsabilidad y respeto mutuo.</p></div>' +
+          '<div class="pillar-card highlight"><div class="pillar-head"><span class="pillar-badge">TD</span>Toma de decisiones y diálogo</div><p class="pillar-body">La puesta en común contrasta procedimientos diversos, detecta errores y fortalece acuerdos al validar soluciones en contexto.</p></div>';
+      }
+    }
+
+    // Acceso directo por contacto NFC (Web NFC en Android + URLs directas para stickers)
+    async function startNfcContactMode(customCapture) {
+      nfcCaptureMode = customCapture || null;
+
+      if (!('NDEFReader' in window)) {
+        openNfcModal(
+          customCapture && customCapture.type === 'bindGroup'
+            ? 'Tu navegador no soporta Web NFC directo. Escribe el UID o usa "Enlace NFC" en el grupo para grabarlo en la tarjeta con NFC Tools.'
+            : 'En Chrome para Android (con enlace HTTPS) el contacto físico abre el grupo al instante. Aquí puedes probar el acceso directo escribiendo un código o UID:'
+        );
+        return;
+      }
+
+      if (nfcScanning && !customCapture) {
+        stopNfcScan();
+        showToast('Lector de contacto NFC desactivado.', 'info');
+        return;
+      }
+
+      try {
+        if (nfcAbortCtrl) nfcAbortCtrl.abort();
+        nfcAbortCtrl = new AbortController();
+        nfcReader = new NDEFReader();
+        await nfcReader.scan({ signal: nfcAbortCtrl.signal });
+        nfcScanning = true;
+        updateNfcTopButton();
+
+        if (nfcCaptureMode && nfcCaptureMode.type === 'register') {
+          showToast('Acerca la tarjeta NFC al celular para capturar su chip en el registro.', 'info');
+        } else if (nfcCaptureMode && nfcCaptureMode.type === 'bindGroup') {
+          showToast('Acerca la tarjeta NFC para vincularla con ' + nfcCaptureMode.groupName + ' (' + nfcCaptureMode.gradeCode + ').', 'info');
+        } else {
+          showToast('Contacto NFC activo: acerca una tarjeta al celular para ir directo a su grupo.', 'success');
+        }
+
+        nfcReader.onreading = (event) => {
+          const uid = normalizeUid(event.serialNumber || '');
+          let rawPayload = '';
+          try {
+            if (event.message && event.message.records) {
+              const decoder = new TextDecoder();
+              for (const rec of event.message.records) {
+                if (rec.recordType === 'text' || rec.recordType === 'url') {
+                  rawPayload = decoder.decode(rec.data).trim();
+                  if (rawPayload) break;
+                }
+              }
+            }
+          } catch (_) {}
+          processNfcTap(uid, rawPayload);
+        };
+
+        nfcReader.onreadingerror = () => {
+          showToast('No pude leer esa tarjeta NFC. Acércala de nuevo a la parte trasera del celular.', 'warn');
+        };
+      } catch (err) {
+        nfcScanning = false;
+        updateNfcTopButton();
+        openNfcModal('No fue posible activar el sensor NFC (' + (err && err.name ? err.name : 'permiso requerido') + '). Puedes escribir el código manualmente:');
+      }
+    }
+
+    function stopNfcScan() {
+      if (nfcAbortCtrl) {
+        try { nfcAbortCtrl.abort(); } catch (_) {}
+      }
+      nfcAbortCtrl = null;
+      nfcScanning = false;
+      nfcCaptureMode = null;
+      updateNfcTopButton();
+    }
+
+    function updateNfcTopButton() {
+      const btn = document.getElementById('nfcTopBtn');
+      const lbl = document.getElementById('nfcTopLabel');
+      if (!btn || !lbl) return;
+      btn.classList.toggle('scanning', nfcScanning);
+      lbl.textContent = nfcScanning ? 'NFC Activo' : 'Contacto NFC';
+    }
+
+    function parseNfcString(raw) {
+      const result = { cardCode: '', gradeCode: '', groupName: '', uid: '' };
+      const text = String(raw || '').trim();
+      if (!text) return result;
+      if (text.indexOf('http://') === 0 || text.indexOf('https://') === 0 || text.indexOf('?') !== -1) {
+        try {
+          const u = new URL(text, window.location.href);
+          result.cardCode = (u.searchParams.get('card') || '').trim();
+          result.gradeCode = (u.searchParams.get('serie') || '').trim().toUpperCase();
+          result.groupName = (u.searchParams.get('grupo') || '').trim();
+          result.uid = normalizeUid(u.searchParams.get('uid') || '');
+          return result;
+        } catch (_) {}
+      }
+      result.cardCode = text;
+      const m = text.toUpperCase().match(/\b([A-F])\s*0?1\s*[·\- ]\s*0?(\d{1,2})\b/);
+      if (m) {
+        result.gradeCode = m[1];
+        result.groupName = 'Grupo ' + parseInt(m[2], 10);
+      }
+      return result;
+    }
+
+    function processNfcTap(uid, rawPayload) {
+      const parsed = parseNfcString(rawPayload);
+      const effectiveUid = normalizeUid(uid || parsed.uid);
+
+      // Modo captura para formulario de registro
+      if (nfcCaptureMode && nfcCaptureMode.type === 'register') {
+        if (effectiveUid) document.getElementById('newNfcUid').value = effectiveUid;
+        if (parsed.cardCode) document.getElementById('newCardCode').value = parsed.cardCode;
+        if (parsed.gradeCode) document.getElementById('newGrade').value = parsed.gradeCode;
+        if (parsed.groupName) {
+          const n = parseInt(parsed.groupName.replace(/\D/g, ''), 10);
+          if (n) document.getElementById('newGroup').value = n;
+        }
+        nfcCaptureMode = null;
+        showToast('Chip NFC capturado (' + (effectiveUid || parsed.cardCode) + '). Ahora escribe el nombre del estudiante.', 'success');
+        document.getElementById('newStudentName').focus();
+        return;
+      }
+
+      // Modo vincular chip a un grupo existente
+      if (nfcCaptureMode && nfcCaptureMode.type === 'bindGroup') {
+        const target = nfcCaptureMode;
+        nfcCaptureMode = null;
+        if (!effectiveUid) {
+          showToast('La tarjeta no devolvió un UID válido.', 'warn');
+          return;
+        }
+        state.nfcGroupLinks[effectiveUid] = {
+          gradeCode: target.gradeCode,
+          groupName: target.groupName,
+          cardCode: target.cardCode
+        };
+        state.students.forEach((s) => {
+          if (s.gradeCode === target.gradeCode && s.groupName === target.groupName) {
+            s.nfcUid = effectiveUid;
+          }
+        });
+        saveState();
+        renderAll();
+        showToast('Chip ' + effectiveUid + ' vinculado a ' + target.groupName + ' (' + target.gradeCode + ').', 'success');
+        return;
+      }
+
+      handleDirectNfcContact({
+        uid: effectiveUid,
+        cardCode: parsed.cardCode,
+        gradeCode: parsed.gradeCode,
+        groupName: parsed.groupName
+      });
+    }
+
+    function handleDirectNfcContact(info) {
+      const uid = normalizeUid(info.uid || '');
+      const code = String(info.cardCode || '').trim();
+      let gradeCode = String(info.gradeCode || '').toUpperCase();
+      let groupName = String(info.groupName || '').trim();
+
+      // Buscar en enlaces guardados de chips
+      if (uid && state.nfcGroupLinks && state.nfcGroupLinks[uid]) {
+        const link = state.nfcGroupLinks[uid];
+        gradeCode = gradeCode || link.gradeCode;
+        groupName = groupName || link.groupName;
+      }
+
+      // Buscar estudiantes coincidentes por UID, código o serie+grupo
+      let matched = state.students.filter((s) =>
+        (uid && normalizeUid(s.nfcUid) === uid) ||
+        (code && (s.cardCode.toLowerCase() === code.toLowerCase() || maskCodeDigits(s.cardCode).toLowerCase() === code.toLowerCase() || s.id.toLowerCase() === code.toLowerCase())) ||
+        (gradeCode && groupName && s.gradeCode === gradeCode && s.groupName.toLowerCase() === groupName.toLowerCase())
+      );
+
+      if (matched.length > 0) {
+        gradeCode = matched[0].gradeCode;
+        groupName = matched[0].groupName;
+      }
+
+      // Si la docente está activa, abrir directo el grupo en Panel Docente y marcar integrantes
+      if (teacherUnlocked) {
+        setView('docente');
+        if (matched.length > 0) {
+          activeGrade = gradeCode;
+          selectedIds.clear();
+          matched.forEach((s) => selectedIds.add(s.id));
+          highlightedGroupKey = gradeCode + '|' + groupName;
+          document.getElementById('scanCodeInput').value = matched[0].cardCode;
+          renderDocente();
+          syncScanStreak();
+          scrollToHighlightedGroup();
+          showToast('Acceso directo NFC: ' + groupName + ' (' + gradeCode + ') seleccionado con ' + matched.length + ' integrante(s).', 'success');
+        } else {
+          // Tarjeta nueva: precargar el formulario de registro para agregar nombres de inmediato
+          if (gradeCode && GRADES.some((g) => g.code === gradeCode)) {
+            activeGrade = gradeCode;
+            document.getElementById('newGrade').value = gradeCode;
+          }
+          if (groupName) {
+            const gNum = parseInt(groupName.replace(/\D/g, ''), 10);
+            if (gNum) document.getElementById('newGroup').value = gNum;
+          }
+          if (code) document.getElementById('newCardCode').value = code;
+          else suggestNextCardCode();
+          if (uid) document.getElementById('newNfcUid').value = uid;
+          renderDocente();
+          showToast('Tarjeta NFC nueva detectada. Escribe el nombre del estudiante para registrarla.', 'info');
+          const nameInput = document.getElementById('newStudentName');
+          if (nameInput) { nameInput.scrollIntoView({ behavior: 'smooth', block: 'center' }); nameInput.focus(); }
+        }
+        return;
+      }
+
+      // Si NO está en Modo Docente: mostrar consulta privada del estudiante (y opción de abrir grupo como docente)
+      pendingNfcContactAfterUnlock = { uid, cardCode: code, gradeCode, groupName };
+      setView('consulta');
+      if (matched.length > 0) {
+        document.getElementById('lookupInput').value = maskCodeDigits(matched[0].cardCode);
+        currentLookupStudentId = matched[0].id;
+        renderLookupPanel();
+        showToast('Tarjeta detectada (' + maskCodeDigits(matched[0].cardCode) + '). Inicia Modo Docente para editar el grupo.', 'info');
+      } else {
+        showToast('Tarjeta NFC detectada sin registros aún. Inicia Modo Docente para registrar sus estudiantes.', 'warn');
+        openTeacherModal();
+      }
+    }
+
+    function scrollToHighlightedGroup() {
+      setTimeout(() => {
+        const el = document.querySelector('.group-card.nfc-highlight');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 60);
+    }
+
+    function openNfcModal(desc) {
+      if (desc) document.getElementById('nfcModalDesc').textContent = desc;
+      document.getElementById('nfcModal').classList.add('open');
+      setTimeout(() => document.getElementById('nfcManualInput').focus(), 40);
+    }
+    function closeNfcModal() {
+      document.getElementById('nfcModal').classList.remove('open');
+      document.getElementById('nfcManualInput').value = '';
+    }
+    function submitManualNfcContact() {
+      const val = document.getElementById('nfcManualInput').value.trim();
+      if (!val) { showToast('Escribe un código de tarjeta o UID.', 'warn'); return; }
+      closeNfcModal();
+      const parsed = parseNfcString(val);
+      const looksLikeUid = /^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){2,}$/.test(val);
+      processNfcTap(looksLikeUid ? val : '', looksLikeUid ? '' : val);
+    }
+
+    function readChipIntoRegistration() {
+      if (!guardTeacher()) return;
+      startNfcContactMode({ type: 'register' });
+    }
+
+    function bindChipToGroup(gradeCode, groupName, cardCode) {
+      if (!guardTeacher()) return;
+      startNfcContactMode({ type: 'bindGroup', gradeCode, groupName, cardCode });
+    }
+
+    function copyGroupNfcLink(gradeCode, groupName, cardCode) {
+      const base = (window.location.origin && window.location.origin !== 'null')
+        ? (window.location.origin + window.location.pathname)
+        : 'https://tu-sitio-verlab.netlify.app/';
+      const url = base + '?card=' + encodeURIComponent(cardCode) + '&serie=' + encodeURIComponent(gradeCode) + '&grupo=' + encodeURIComponent(groupName);
+      copyTextSafe(url, 'Enlace NFC de ' + groupName + ' (' + gradeCode + ') copiado para grabar en tu sticker.');
+    }
+
+    function checkUrlNfcParams() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const card = params.get('card') || '';
+        const serie = params.get('serie') || '';
+        const grupo = params.get('grupo') || '';
+        const uid = params.get('uid') || '';
+        if (card || uid || (serie && grupo)) {
+          handleDirectNfcContact({ uid, cardCode: card, gradeCode: serie, groupName: grupo });
+        }
+      } catch (_) {}
+    }
+
+    function openTeacherModal() {
+      if (teacherUnlocked) {
+        teacherUnlocked = false;
+        stopNfcScan();
+        const b = document.getElementById('teacherBtn');
+        b.textContent = 'Modo Docente';
+        b.classList.remove('unlocked');
+        setView('consulta');
+        showToast('La docente cerró la sesión de administración.', 'info');
+        return;
+      }
+      document.getElementById('teacherModal').classList.add('open');
+      setTimeout(() => document.getElementById('teacherKeyInput').focus(), 40);
+    }
+
+    function toggleTeacherKey() {
+      const i = document.getElementById('teacherKeyInput');
+      const b = document.getElementById('toggleKeyBtn');
+      const h = i.type === 'password';
+      i.type = h ? 'text' : 'password';
+      b.textContent = h ? 'Ocultar' : 'Mostrar';
+    }
+
+    function closeTeacherModal() {
+      const i = document.getElementById('teacherKeyInput');
+      const b = document.getElementById('toggleKeyBtn');
+      document.getElementById('teacherModal').classList.remove('open');
+      i.type = 'password';
+      i.value = '';
+      b.textContent = 'Mostrar';
+    }
+
+    function unlockTeacher() {
+      if (!verifyTeacherPass(document.getElementById('teacherKeyInput').value.trim())) {
+        showToast('Clave incorrecta. Verifica tus credenciales docentes.', 'error');
+        return;
+      }
+      teacherUnlocked = true;
+      closeTeacherModal();
+      const b = document.getElementById('teacherBtn');
+      b.textContent = 'Salir de Docente';
+      b.classList.add('unlocked');
+      showToast('Acceso docente habilitado.', 'success');
+
+      if (pendingNfcContactAfterUnlock) {
+        const pending = pendingNfcContactAfterUnlock;
+        pendingNfcContactAfterUnlock = null;
+        handleDirectNfcContact(pending);
+      } else {
+        setView('docente');
+      }
+    }
+
+    function openPrizeModal() {
+      if (!guardTeacher()) return;
+      document.getElementById('prizeInput').value = state.prize;
+      document.getElementById('prizeModal').classList.add('open');
+      setTimeout(() => document.getElementById('prizeInput').focus(), 40);
+    }
+    function closePrizeModal() { document.getElementById('prizeModal').classList.remove('open'); }
+    function savePrizeModal() {
+      const n = document.getElementById('prizeInput').value.trim();
+      if (!n) { showToast('Escribe una descripción para el premio.', 'warn'); return; }
+      state.prize = n;
+      saveState();
+      closePrizeModal();
+      renderAll();
+      showToast('La docente actualizó el premio del curso ganador.', 'success');
+    }
+
+    function generateFolio() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      const seq = String((state.redemptions || []).length + 1).padStart(3, '0');
+      const rnd = String(Math.floor(10 + Math.random() * 90));
+      return 'CNJ-' + y + m + day + '-' + seq + rnd;
+    }
+
+    function selectCardForLookup(maskedCode, gradeCode) {
+      document.getElementById('lookupInput').value = maskedCode;
+      pendingRedeemOptionKey = null;
+      lastVoucher = null;
+      const inGrade = state.students.find((x) => x.gradeCode === gradeCode);
+      if (!inGrade) {
+        currentLookupStudentId = null;
+        const g = GRADES.find((x) => x.code === gradeCode);
+        document.getElementById('lookupResult').innerHTML =
+          '<div class="lookup-result" style="border-color:#fde68a;background:#fffbeb;color:#92400e;">' +
+          '<strong>Serie ' + gradeCode + ' (' + g.grade + ' · ' + g.color + ')</strong> aún no tiene tarjetas registradas. ' +
+          'Activa <strong>Modo Docente</strong> o acerca una tarjeta NFC para registrar los nombres de este grado.</div>';
+        return;
+      }
+      currentLookupStudentId = inGrade.id;
+      renderLookupPanel();
+    }
+
+    function lookupCard() {
+      const q = document.getElementById('lookupInput').value.trim().toLowerCase();
+      if (!q) { showToast('Escribe tu código de tarjeta NFC.', 'warn'); return; }
+      const s = state.students.find((x) =>
+        x.cardCode.toLowerCase() === q ||
+        maskCodeDigits(x.cardCode).toLowerCase() === q ||
+        x.id.toLowerCase() === q ||
+        (x.nfcUid && x.nfcUid.toLowerCase() === q)
+      );
+      if (!s) {
+        currentLookupStudentId = null;
+        pendingRedeemOptionKey = null;
+        document.getElementById('lookupResult').innerHTML =
+          '<div class="lookup-result" style="border-color:#fecdd3;background:#fff1f2;color:#9f1239;">' +
+          (state.students.length === 0
+            ? 'Aún no hay tarjetas registradas en el sistema. Ingresa en <strong>Modo Docente</strong> para registrar las tarjetas NFC de tus estudiantes.'
+            : 'No encontramos ese código. Verifica tu tarjeta NFC o consulta con tu docente.') +
+          '</div>';
+        return;
+      }
+      if (currentLookupStudentId !== s.id) {
+        pendingRedeemOptionKey = null;
+        lastVoucher = null;
+      }
+      currentLookupStudentId = s.id;
+      renderLookupPanel();
+    }
+
+    function startStudentRedeem(optionKey) {
+      pendingRedeemOptionKey = optionKey;
+      renderLookupPanel();
+    }
+
+    function cancelStudentRedeem() {
+      pendingRedeemOptionKey = null;
+      renderLookupPanel();
+    }
+
+    async function confirmStudentRedeem(optionKey) {
+      const s = state.students.find((x) => x.id === currentLookupStudentId);
+      const opt = REDEMPTION_CATALOG.find((o) => o.key === optionKey);
+      if (!s || !opt) return;
+
+      if (s.status !== 'Activa') {
+        showToast('Tu tarjeta permanece congelada por acuerdo grupal.', 'error');
+        return;
+      }
+      if ((Number(s.xp) || 0) < opt.cost) {
+        showToast('Tu saldo no alcanza el tope mínimo de ' + opt.cost + ' XP.', 'warn');
+        pendingRedeemOptionKey = null;
+        renderLookupPanel();
+        return;
+      }
+
+      const obsEl = document.getElementById('studentRedeemObs');
+      const obs = obsEl ? obsEl.value.trim() : '';
+      const g = GRADES.find((x) => x.code === s.gradeCode);
+      const prevXp = Number(s.xp) || 0;
+      const newXp = prevXp - opt.cost;
+      const folio = generateFolio();
+      const nowIso = new Date().toISOString();
+
+      s.xp = newXp;
+      const redemption = {
+        folio,
+        timestamp: nowIso,
+        studentId: s.id,
+        cardCode: s.cardCode,
+        name: s.name,
+        gradeCode: s.gradeCode,
+        grade: g ? g.grade : s.gradeCode,
+        groupName: s.groupName,
+        benefit: opt.label,
+        costXp: -opt.cost,
+        previousBalance: prevXp,
+        newBalance: newXp,
+        origin: 'Estudiante',
+        deliveryStatus: 'Pendiente',
+        observation: obs
+      };
+
+      state.redemptions.unshift(redemption);
+      state.pendingLogs.push({
+        timestamp: nowIso,
+        cardCode: s.cardCode,
+        name: s.name,
+        gradeCode: s.gradeCode,
+        groupName: s.groupName,
+        delta: -opt.cost,
+        label: 'Canje estudiantil: ' + opt.label,
+        balanceAfter: newXp
+      });
+      s.logs = s.logs || [];
+      s.logs.unshift({ delta: -opt.cost, label: 'Canje estudiantil: ' + opt.label, timestamp: nowIso });
+
+      pendingRedeemOptionKey = null;
+      lastVoucher = redemption;
+      saveState();
+
+      if (state.scriptUrl) {
+        try {
+          await fetch(state.scriptUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'redeem', redemption })
+          });
+          state.lastSync = new Date().toLocaleString('es-CO');
+          saveState();
+          showToast('Canje registrado (' + folio + ') y enviado a Google Sheets.', 'success');
+        } catch (_) {
+          showToast('Canje guardado localmente (' + folio + '). La docente sincronizará luego en Drive Sync.', 'warn');
+        }
+      } else {
+        showToast('Canje registrado (' + folio + '). Conecta Apps Script en Drive Sync para verlo en vivo en Excel.', 'success');
+      }
+
+      renderAll();
+    }
+
+    function renderLookupPanel() {
+      const out = document.getElementById('lookupResult');
+      if (!currentLookupStudentId) return;
+      const s = state.students.find((x) => x.id === currentLookupStudentId);
+      if (!s) { out.innerHTML = ''; return; }
+
+      const g = GRADES.find((x) => x.code === s.gradeCode);
+      const pos = state.students
+        .filter((x) => x.gradeCode === s.gradeCode)
+        .sort((a, b) => b.xp - a.xp)
+        .findIndex((x) => x.id === s.id) + 1;
+
+      const redeemCardsHtml = REDEMPTION_CATALOG.map((opt) => {
+        const xp = Number(s.xp) || 0;
+        const canAfford = s.status === 'Activa' && xp >= opt.cost;
+        const pct = Math.min(100, Math.round((xp / opt.cost) * 100));
+        const missing = Math.max(0, opt.cost - xp);
+        const btnLabel = s.status !== 'Activa'
+          ? 'Tarjeta congelada'
+          : (canAfford ? 'Canjear -' + opt.cost + ' XP' : 'Faltan ' + missing + ' XP');
+        return '<div class="redeem-card ' + (canAfford ? 'ready' : '') + '">' +
+          '<div>' +
+            '<div class="redeem-title">' + escapeHtml(opt.label) + '</div>' +
+            '<div class="redeem-cost mono">-' + opt.cost + ' XP</div>' +
+            '<div class="redeem-cap">Tope mínimo: ' + opt.cost + ' XP</div>' +
+          '</div>' +
+          '<div>' +
+            '<div class="mini-track" style="margin-bottom:7px;"><div class="mini-fill ' + (canAfford ? 'ready' : '') + '" style="width:' + pct + '%;"></div></div>' +
+            '<button type="button" class="btn ' + (canAfford ? 'btn-gold' : '') + '" style="width:100%;font-size:11px;padding:6px 8px;" ' + (canAfford ? 'onclick="startStudentRedeem(\'' + opt.key + '\')"' : 'disabled') + '>' + btnLabel + '</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+
+      let confirmHtml = '';
+      if (pendingRedeemOptionKey) {
+        const opt = REDEMPTION_CATALOG.find((o) => o.key === pendingRedeemOptionKey);
+        if (opt) {
+          const prevXp = Number(s.xp) || 0;
+          const afterXp = prevXp - opt.cost;
+          confirmHtml = '<div class="confirm-inline">' +
+            '<div style="font-size:13px;font-weight:800;color:#78350f;margin-bottom:4px;">Confirmar solicitud de canje</div>' +
+            '<div style="font-size:12.3px;color:#451a03;margin-bottom:8px;">Beneficio: <strong>' + escapeHtml(opt.label) + '</strong> · Saldo: <strong>' + prevXp + ' XP → ' + afterXp + ' XP</strong></div>' +
+            '<input id="studentRedeemObs" class="input" placeholder="Nota opcional para la docente (ej. taller o tema)" style="margin-bottom:8px;font-size:12.5px;" />' +
+            '<div class="group-actions" style="margin-top:0;">' +
+              '<button type="button" class="btn btn-emerald" onclick="confirmStudentRedeem(\'' + opt.key + '\')">Confirmar canje</button>' +
+              '<button type="button" class="btn" onclick="cancelStudentRedeem()">Cancelar</button>' +
+            '</div>' +
+          '</div>';
+        }
+      }
+
+      let voucherHtml = '';
+      if (lastVoucher && lastVoucher.studentId === s.id) {
+        voucherHtml = '<div class="voucher-box">' +
+          '<div style="font-weight:800;font-size:13px;margin-bottom:3px;">Comprobante generado · Folio <span class="mono">' + escapeHtml(lastVoucher.folio) + '</span></div>' +
+          '<div>Beneficio: <strong>' + escapeHtml(lastVoucher.benefit) + '</strong> · Costo: <strong class="mono">' + lastVoucher.costXp + ' XP</strong> · Saldo final: <strong>' + lastVoucher.newBalance + ' XP</strong> · Estado: <strong>Pendiente de entrega</strong>.</div>' +
+        '</div>';
+      }
+
+      const myRedemptions = (state.redemptions || []).filter((r) => r.studentId === s.id);
+      const historyHtml = myRedemptions.length === 0 ? '' :
+        '<div style="margin-top:12px;">' +
+          '<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted);margin-bottom:6px;">Mis solicitudes de canje</div>' +
+          '<div class="rules-list">' +
+            myRedemptions.slice(0, 5).map((r) =>
+              '<div class="rule-item">' +
+                '<span><span class="mono" style="font-weight:700;">' + escapeHtml(r.folio) + '</span> · ' + escapeHtml(r.benefit) + '</span>' +
+                '<span class="status-chip ' + (r.deliveryStatus === 'Entregado' ? '' : 'pending') + '">' + escapeHtml(r.deliveryStatus) + '</span>' +
+              '</div>'
+            ).join('') +
+          '</div>' +
+        '</div>';
+
+      out.innerHTML = '<div class="lookup-result">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+          '<span class="mono" style="font-size:12px;font-weight:700;color:var(--cobalt-deep);">' + escapeHtml(maskCodeDigits(s.cardCode)) + '</span>' +
+          '<span class="status-chip ' + (s.status !== 'Activa' ? 'frozen' : '') + '">' + escapeHtml(s.status) + '</span>' +
+        '</div>' +
+        '<div class="lookup-xp">' + s.xp + ' XP</div>' +
+        '<div style="font-size:13px;color:var(--muted);">Serie <strong>' + g.grade + ' (' + g.color + ')</strong> · Puesto #' + pos + ' · Racha autónoma: <strong>' + (s.autoStreak || 0) + '/3</strong> · Evidencias: <strong>' + (s.eventsCount || 0) + '</strong></div>' +
+        '<div style="margin-top:13px;padding-top:11px;border-top:1px solid #bfdbfe;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+            '<strong style="font-size:13px;color:var(--ink);">Canjear puntos (Solicitud individual)</strong>' +
+            '<span style="font-size:11px;color:var(--muted);">El saldo nunca baja de 0 XP</span>' +
+          '</div>' +
+          '<div class="redeem-grid">' + redeemCardsHtml + '</div>' +
+          confirmHtml +
+          voucherHtml +
+          historyHtml +
+        '</div>' +
+      '</div>';
+    }
+
+    function computeGradeTotals() {
+      return GRADES.map((g) => {
+        const list = state.students.filter((s) => s.gradeCode === g.code);
+        return { ...g, total: list.reduce((a, s) => a + (Number(s.xp) || 0), 0), count: list.length };
+      }).sort((a, b) => b.total - a.total || a.code.localeCompare(b.code));
+    }
+
+    function renderRankings() {
+      const totals = computeGradeTotals();
+      const pubHtml = totals.map((g, i) =>
+        '<div class="rank-row">' +
+          '<div style="display:flex;align-items:center;gap:8px;min-width:0;">' +
+            '<span class="rank-pos">#' + (i + 1) + '</span>' +
+            '<span class="grade-dot" style="background:' + g.dot + '"></span>' +
+            '<strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + g.grade + ' (' + g.code + ' · ' + g.color + ')</strong>' +
+          '</div>' +
+          '<span class="mono" style="font-weight:700;flex-shrink:0;">' + g.total.toLocaleString('es-CO') + ' XP</span>' +
+        '</div>'
+      ).join('');
+      document.getElementById('generalRankHome').innerHTML = pubHtml;
+      document.getElementById('generalRankFull').innerHTML = pubHtml;
+
+      const bar = document.getElementById('rankGradeBar');
+      const cont = document.getElementById('teacherRankingsContainer');
+      if (!teacherUnlocked) {
+        bar.innerHTML = '';
+        cont.innerHTML = '<div class="locked-panel"><div style="font-size:28px;">🔒</div><h3>Ranking por grupos y códigos reales protegido</h3><p>Solo la docente visualiza los nombres reales, los grupos y los códigos NFC completos.</p><button class="btn btn-primary" onclick="openTeacherModal()">Ingresar como docente</button></div>';
+        return;
+      }
+
+      bar.innerHTML = ['ALL', ...GRADES.map((g) => g.code)].map((c) =>
+        '<button class="grade-pill ' + (rankGrade === c ? 'active' : '') + '" onclick="rankGrade=\'' + c + '\';renderRankings();">' + (c === 'ALL' ? 'Todos' : c) + '</button>'
+      ).join('');
+      const filtered = rankGrade === 'ALL' ? state.students.slice() : state.students.filter((s) => s.gradeCode === rankGrade);
+
+      if (filtered.length === 0) {
+        cont.innerHTML = '<div class="locked-panel"><p style="margin:0;">Aún no hay estudiantes registrados en esta vista. Registra tus tarjetas NFC en <strong>Panel Docente</strong>.</p></div>';
+        return;
+      }
+
+      const gm = {};
+      filtered.forEach((s) => {
+        const k = s.gradeCode + '|' + s.groupName;
+        if (!gm[k]) gm[k] = { gradeCode: s.gradeCode, groupName: s.groupName, cardCode: s.cardCode, members: 0, xp: 0 };
+        gm[k].members += 1; gm[k].xp += Number(s.xp) || 0;
+      });
+      const gRows = Object.values(gm).sort((a, b) => b.xp - a.xp);
+      cont.innerHTML =
+        '<h4 style="margin:4px 0 8px;font-size:13.5px;">Ranking por Grupos</h4><div class="table-wrap" style="margin-bottom:16px;"><table><thead><tr><th>#</th><th>Serie</th><th>Grupo</th><th>Código NFC real</th><th>Int.</th><th>XP Grupo</th></tr></thead><tbody>' +
+        gRows.map((gr, i) => {
+          const g = GRADES.find((x) => x.code === gr.gradeCode);
+          return '<tr><td><strong>#' + (i + 1) + '</strong></td><td><span class="grade-dot" style="display:inline-block;background:' + g.dot + ';margin-right:5px;"></span>' + g.grade + '</td><td>' + escapeHtml(gr.groupName) + '</td><td class="mono">' + escapeHtml(gr.cardCode) + '</td><td>' + gr.members + '</td><td><strong>' + gr.xp.toLocaleString('es-CO') + ' XP</strong></td></tr>';
+        }).join('') +
+        '</tbody></table></div><h4 style="margin:0 0 8px;font-size:13.5px;">Ranking por Estudiante</h4><div class="table-wrap"><table><thead><tr><th>#</th><th>Código NFC real</th><th>Estudiante</th><th>Grupo</th><th>XP</th></tr></thead><tbody>' +
+        filtered.sort((a, b) => b.xp - a.xp).map((s, i) =>
+          '<tr><td><strong>#' + (i + 1) + '</strong></td><td class="mono">' + escapeHtml(s.cardCode) + '</td><td>' + escapeHtml(s.name || 'Sin asignar') + '</td><td>' + escapeHtml(s.gradeCode + ' · ' + s.groupName) + '</td><td><strong>' + s.xp + ' XP</strong></td></tr>'
+        ).join('') +
+        '</tbody></table></div>';
+    }
+
+    function suggestNextCardCode() {
+      const s = document.getElementById('newGrade').value;
+      const g = Math.max(1, Number(document.getElementById('newGroup').value) || 1);
+      document.getElementById('newCardCode').value = '678 · ' + s + '01 · ' + (g < 10 ? '0' + g : g);
+    }
+
+    function registerNewStudentCard() {
+      if (!guardTeacher()) return;
+      const gradeCode = document.getElementById('newGrade').value;
+      const grpNum = Math.max(1, Number(document.getElementById('newGroup').value) || 1);
+      const groupName = 'Grupo ' + grpNum;
+      const cardCode = document.getElementById('newCardCode').value.trim();
+      const nfcUid = normalizeUid(document.getElementById('newNfcUid').value);
+      const name = document.getElementById('newStudentName').value.trim();
+      const xp = Math.max(0, Number(document.getElementById('newInitialXp').value) || 0);
+      if (!name || !cardCode) { showToast('Completa el nombre del estudiante y el código NFC real.', 'warn'); return; }
+
+      const id = gradeCode + '-' + grpNum + '-' + Date.now().toString().slice(-4);
+      state.students.push({ id, gradeCode, groupName, cardCode, nfcUid, name, xp, status: 'Activa', eventsCount: 0, autoStreak: 0, logs: [] });
+      if (nfcUid) {
+        state.nfcGroupLinks[nfcUid] = { gradeCode, groupName, cardCode };
+      }
+      state.pendingLogs.push({ timestamp: new Date().toISOString(), cardCode, name, gradeCode, groupName, delta: xp, label: 'Registro inicial de tarjeta', balanceAfter: xp });
+      activeGrade = gradeCode;
+      highlightedGroupKey = gradeCode + '|' + groupName;
+      document.getElementById('newStudentName').value = '';
+      document.getElementById('newInitialXp').value = '0';
+      saveState(); renderAll();
+      showToast('La docente registró a ' + name + ' en ' + groupName + ' (' + cardCode + ').', 'success');
+    }
+
+    function openEditStudentModal(id) {
+      if (!guardTeacher()) return;
+      const s = state.students.find((x) => x.id === id);
+      if (!s) return;
+      document.getElementById('editStudentId').value = s.id;
+      document.getElementById('editStudentName').value = s.name;
+      document.getElementById('editStudentCode').value = s.cardCode;
+      document.getElementById('editStudentUid').value = s.nfcUid || '';
+      document.getElementById('editStudentGroup').value = s.groupName;
+      document.getElementById('editStudentGrade').value = s.gradeCode;
+      document.getElementById('editStudentXp').value = s.xp;
+      document.getElementById('editStudentModal').classList.add('open');
+    }
+    function closeEditStudentModal() { document.getElementById('editStudentModal').classList.remove('open'); }
+    function saveEditedStudent() {
+      const s = state.students.find((x) => x.id === document.getElementById('editStudentId').value);
+      if (!s) return;
+      const n = document.getElementById('editStudentName').value.trim();
+      const c = document.getElementById('editStudentCode').value.trim();
+      const u = normalizeUid(document.getElementById('editStudentUid').value);
+      if (!n || !c) { showToast('Completa el nombre y el código NFC real.', 'warn'); return; }
+      s.name = n; s.cardCode = c; s.nfcUid = u;
+      s.groupName = document.getElementById('editStudentGroup').value.trim() || s.groupName;
+      s.gradeCode = document.getElementById('editStudentGrade').value;
+      s.xp = Math.max(0, Number(document.getElementById('editStudentXp').value) || 0);
+      if (u) state.nfcGroupLinks[u] = { gradeCode: s.gradeCode, groupName: s.groupName, cardCode: s.cardCode };
+      saveState(); closeEditStudentModal(); renderAll();
+      showToast('Cambios guardados para ' + s.name + '.', 'success');
+    }
+    function deleteEditedStudent() {
+      const id = document.getElementById('editStudentId').value;
+      const idx = state.students.findIndex((x) => x.id === id);
+      if (idx === -1) return;
+      const nm = state.students[idx].name;
+      state.students.splice(idx, 1);
+      selectedIds.delete(id);
+      saveState(); closeEditStudentModal(); renderAll();
+      showToast('La docente eliminó el registro de ' + nm + '.', 'info');
+    }
+
+    function toggleRedemptionStatus(folio) {
+      if (!guardTeacher()) return;
+      const r = (state.redemptions || []).find((x) => x.folio === folio);
+      if (!r) return;
+      r.deliveryStatus = r.deliveryStatus === 'Entregado' ? 'Pendiente' : 'Entregado';
+      saveState();
+      renderAll();
+      if (state.scriptUrl) {
+        fetch(state.scriptUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'update_redemption_status', folio: r.folio, deliveryStatus: r.deliveryStatus, observation: r.observation || '' })
+        }).catch(() => {});
+      }
+      showToast('Folio ' + folio + ': estado actualizado a ' + r.deliveryStatus + '.', 'success');
+    }
+
+    function renderTeacherRedemptions() {
+      const box = document.getElementById('teacherRedemptionsBody');
+      if (!box) return;
+      const list = state.redemptions || [];
+      if (!list.length) {
+        box.innerHTML = '<div style="padding:14px;border-radius:12px;border:1px dashed var(--line-strong);background:#f8fafc;font-size:12.5px;color:var(--muted);text-align:center;">Aún no existen canjes registrados. Cuando un estudiante o la docente canjee un beneficio, aparecerá aquí y en la pestaña Canjes_Estudiantes del Excel.</div>';
+        return;
+      }
+      box.innerHTML = '<div class="table-wrap"><table><thead><tr><th>Folio</th><th>Estudiante</th><th>Código NFC</th><th>Beneficio</th><th>Costo</th><th>Saldo</th><th>Origen</th><th>Estado</th></tr></thead><tbody>' +
+        list.map((r) =>
+          '<tr>' +
+            '<td class="mono" style="font-weight:700;">' + escapeHtml(r.folio) + '</td>' +
+            '<td>' + escapeHtml(r.name) + ' <span style="color:var(--muted);font-size:11px;">(' + escapeHtml(r.gradeCode + ' · ' + r.groupName) + ')</span></td>' +
+            '<td class="mono">' + escapeHtml(r.cardCode) + '</td>' +
+            '<td>' + escapeHtml(r.benefit) + (r.observation ? '<div style="font-size:11px;color:var(--muted);">' + escapeHtml(r.observation) + '</div>' : '') + '</td>' +
+            '<td class="mono" style="font-weight:700;color:#b45309;">' + r.costXp + ' XP</td>' +
+            '<td class="mono">' + r.previousBalance + ' → <strong>' + r.newBalance + '</strong></td>' +
+            '<td>' + escapeHtml(r.origin) + '</td>' +
+            '<td><button type="button" class="status-chip ' + (r.deliveryStatus === 'Entregado' ? '' : 'pending') + '" style="cursor:pointer;" onclick="toggleRedemptionStatus(\'' + escapeHtml(r.folio) + '\')">' + escapeHtml(r.deliveryStatus) + '</button></td>' +
+          '</tr>'
+        ).join('') +
+        '</tbody></table></div>';
+    }
+
+    function renderDocente() {
+      document.getElementById('gradeBar').innerHTML = GRADES.map((g) =>
+        '<button class="grade-pill ' + (activeGrade === g.code ? 'active' : '') + '" onclick="activeGrade=\'' + g.code + '\';highlightedGroupKey=null;renderDocente();">' +
+          '<span class="grade-dot" style="background:' + g.dot + '"></span>' +
+          g.grade + ' (' + g.code + ' · ' + g.color + ')' +
+        '</button>'
+      ).join('');
+      const gMeta = GRADES.find((g) => g.code === activeGrade);
+      const gs = state.students.filter((s) => s.gradeCode === activeGrade);
+      const groupNames = Array.from(new Set(gs.map((s) => s.groupName))).sort((a, b) => (parseInt(a.replace(/\D/g, ''), 10) || 0) - (parseInt(b.replace(/\D/g, ''), 10) || 0));
+
+      document.getElementById('groupsContainer').innerHTML = groupNames.length === 0
+        ? '<div class="locked-panel"><h3 style="margin-top:0;">Sin tarjetas registradas en ' + gMeta.grade + ' (' + gMeta.code + ')</h3><p style="margin-bottom:0;">Usa el formulario <strong>Registrar tarjeta y estudiante</strong> a la derecha o toca <strong>Contacto NFC</strong> para ir agregando cada grupo desde cero.</p></div>'
+        : groupNames.map((gName) => {
+            const members = gs.filter((s) => s.groupName === gName);
+            const cc = members[0] ? members[0].cardCode : ('678 · ' + activeGrade + '01 · 01');
+            const uidLinked = (members.find((m) => m.nfcUid) || {}).nfcUid || '';
+            const frozen = members.some((m) => m.status !== 'Activa');
+            const isHighlighted = highlightedGroupKey === (activeGrade + '|' + gName);
+            return '<div class="group-card ' + (isHighlighted ? 'nfc-highlight' : '') + '">' +
+              '<div class="group-top">' +
+                '<div class="group-title">' + escapeHtml(gName) + ' · Tarjeta <span class="mono">' + escapeHtml(cc) + '</span></div>' +
+                '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
+                  (uidLinked ? '<span class="status-chip nfc-chip-badge mono">UID: ' + escapeHtml(uidLinked) + '</span>' : '') +
+                  '<span class="status-chip ' + (frozen ? 'frozen' : '') + '">' + (frozen ? 'Contrato activo' : 'Tarjeta Activa') + '</span>' +
+                '</div>' +
+              '</div>' +
+              '<div class="group-body">' +
+                '<div class="nfc-mini" style="background:' + gMeta.grad + ';"><div class="nfc-top-row"><div class="nfc-chip"></div><span style="font-size:10px;font-weight:700;">VerLab</span></div><div class="nfc-code mono">' + escapeHtml(cc) + '</div></div>' +
+                '<div class="member-list">' + members.map((m) =>
+                  '<div class="member-row"><label class="member-label"><input type="checkbox" ' + (selectedIds.has(m.id) ? 'checked' : '') + ' onchange="toggleSelect(\'' + m.id + '\', this.checked)" /><span class="member-name-text">' + escapeHtml(m.name || 'Sin nombre asignado') + '</span></label><div class="member-meta"><span class="streak-pill">Racha ' + (m.autoStreak || 0) + '/3</span><span class="member-xp">' + m.xp + ' XP</span><button type="button" class="icon-btn" onclick="openEditStudentModal(\'' + m.id + '\')">Editar</button></div></div>'
+                ).join('') + '</div>' +
+              '</div>' +
+              '<div class="group-actions">' +
+                '<button class="btn" onclick="selectGroupByName(\'' + escapeHtml(gName) + '\')">Seleccionar grupo</button>' +
+                '<button class="btn btn-primary" onclick="quickGroupDeltaByName(\'' + escapeHtml(gName) + '\', 20, \'Reto y roles grupales\')">+20 Reto</button>' +
+                '<button class="btn btn-gold" onclick="quickGroupRedeemByName(\'' + escapeHtml(gName) + '\', \'Comodín grupal\', 60)">Canjear -60</button>' +
+                '<button class="btn" onclick="bindChipToGroup(\'' + activeGrade + '\', \'' + escapeHtml(gName) + '\', \'' + escapeHtml(cc) + '\')">Vincular chip</button>' +
+                '<button class="btn" onclick="copyGroupNfcLink(\'' + activeGrade + '\', \'' + escapeHtml(gName) + '\', \'' + escapeHtml(cc) + '\')">Enlace NFC</button>' +
+                '<button class="btn" onclick="toggleGroupFreezeByName(\'' + escapeHtml(gName) + '\')">' + (frozen ? 'Reactivar' : 'Congelar') + '</button>' +
+              '</div>' +
+            '</div>';
+          }).join('');
+
+      document.getElementById('gradeTableBody').innerHTML = gs.length === 0
+        ? '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:14px;">Sin registros en ' + gMeta.grade + ' todavía.</td></tr>'
+        : gs.slice().sort((a, b) => b.xp - a.xp).map((s) =>
+            '<tr><td class="mono">' + escapeHtml(s.cardCode) + '</td><td>' + escapeHtml(s.name || 'Sin asignar') + '</td><td>' + escapeHtml(s.groupName) + '</td><td><strong>' + s.xp + ' XP</strong></td><td><span class="status-chip ' + (s.status !== 'Activa' ? 'frozen' : '') + '">' + escapeHtml(s.status) + '</span></td></tr>'
+          ).join('');
+      document.getElementById('selectedCount').textContent = selectedIds.size + ' seleccionados';
+      renderTeacherRedemptions();
+    }
+
+    function renderStats() {
+      const totals = computeGradeTotals();
+      const totalXp = state.students.reduce((a, s) => a + (Number(s.xp) || 0), 0);
+      const totalEv = state.students.reduce((a, s) => a + (Number(s.eventsCount) || 0), 0);
+      const totalRed = (state.redemptions || []).length;
+      const top = totals[0];
+      const maxXp = Math.max(1, ...totals.map((t) => t.total));
+
+      document.getElementById('statsCards').innerHTML =
+        '<div class="pillar-card highlight"><div class="pillar-head"><span class="pillar-badge">XP</span>Acumulado global</div><p class="pillar-body"><strong>' + totalXp.toLocaleString('es-CO') + ' XP</strong> entre las series A–F.</p></div>' +
+        '<div class="pillar-card"><div class="pillar-head"><span class="pillar-badge">EV</span>Evidencias registradas</div><p class="pillar-body"><strong>' + totalEv + '</strong> registros de estudio y equipo.</p></div>' +
+        '<div class="pillar-card"><div class="pillar-head"><span class="pillar-badge gold">CNJ</span>Canjes realizados</div><p class="pillar-body"><strong>' + totalRed + '</strong> solicitudes registradas en el sistema.</p></div>' +
+        '<div class="pillar-card warm"><div class="pillar-head"><span class="pillar-badge gold">★</span>Serie líder</div><p class="pillar-body">' + (top.total > 0 ? '<strong>' + top.grade + ' (' + top.color + ')</strong> con ' + top.total.toLocaleString('es-CO') + ' XP.' : '<strong>Sin registros aún</strong> (0 XP).') + '</p></div>';
+
+      document.getElementById('statsBars').innerHTML = totals.map((t) =>
+        '<div class="bar-row"><div><strong>' + t.grade + ' (' + t.code + ')</strong> · <span style="color:var(--muted);">' + t.color + '</span></div><div class="bar-track"><div class="bar-fill" style="width:' + (t.total > 0 ? Math.max(4, Math.round((t.total / maxXp) * 100)) : 0) + '%;background:' + t.grad + ';"></div></div><div class="mono" style="text-align:right;font-weight:700;">' + t.total.toLocaleString('es-CO') + ' XP</div></div>'
+      ).join('');
+      renderTrendsChart();
+    }
+
+    function getScopedTrends() {
+      const t = state.trends || emptyTrends();
+      if (trendScope !== 'ALL' && t[trendScope]) return t[trendScope];
+      const agg = { participacion: [0,0,0,0,0,0], autonomia: [0,0,0,0,0,0], investigacion: [0,0,0,0,0,0] };
+      GRADES.forEach((g) => {
+        const gt = t[g.code];
+        if (!gt) return;
+        for (let i = 0; i < 6; i++) {
+          agg.participacion[i] += Number(gt.participacion[i]) || 0;
+          agg.autonomia[i] += Number(gt.autonomia[i]) || 0;
+          agg.investigacion[i] += Number(gt.investigacion[i]) || 0;
+        }
+      });
+      return agg;
+    }
+
+    function setTrendScope(scope) {
+      trendScope = scope;
+      hideTrendTooltip();
+      renderTrendsChart();
+    }
+
+    function toggleTrendSeries(key) {
+      trendVisible[key] = !trendVisible[key];
+      if (!trendVisible.participacion && !trendVisible.autonomia && !trendVisible.investigacion) {
+        trendVisible[key] = true;
+      }
+      renderTrendsChart();
+    }
+
+    function showTrendTooltip(weekIdx, evt) {
+      const data = getScopedTrends();
+      const wrap = document.getElementById('trendChartWrap');
+      const tip = document.getElementById('trendTooltip');
+      if (!wrap || !tip) return;
+      const rect = wrap.getBoundingClientRect();
+      const clientX = evt && evt.touches && evt.touches[0] ? evt.touches[0].clientX : (evt ? evt.clientX : rect.left + rect.width / 2);
+      const clientY = evt && evt.touches && evt.touches[0] ? evt.touches[0].clientY : (evt ? evt.clientY : rect.top + 40);
+      let left = clientX - rect.left + 12;
+      let top = clientY - rect.top - 18;
+      if (left + 185 > rect.width) left = Math.max(8, clientX - rect.left - 185);
+      if (top < 8) top = 8;
+
+      tip.innerHTML =
+        '<div style="font-weight:800;margin-bottom:4px;color:#fde68a;">Semana ' + (weekIdx + 1) + '</div>' +
+        '<div><span style="color:#60a5fa;">●</span> Participación: <strong>' + data.participacion[weekIdx] + '</strong></div>' +
+        '<div><span style="color:#34d399;">●</span> Estudio autónomo: <strong>' + data.autonomia[weekIdx] + '</strong></div>' +
+        '<div><span style="color:#fbbf24;">●</span> Investigación: <strong>' + data.investigacion[weekIdx] + '</strong></div>';
+      tip.style.left = left + 'px';
+      tip.style.top = top + 'px';
+      tip.style.display = 'block';
+    }
+
+    function hideTrendTooltip() {
+      const tip = document.getElementById('trendTooltip');
+      if (tip) tip.style.display = 'none';
+    }
+
+    window.showTrendTooltip = showTrendTooltip;
+    window.hideTrendTooltip = hideTrendTooltip;
+
+    function renderTrendsChart() {
+      const scopeBar = document.getElementById('trendScopeBar');
+      const summaryHost = document.getElementById('trendSummaryCards');
+      const legendHost = document.getElementById('trendLegend');
+      const svgHost = document.getElementById('trendSvgHost');
+      if (!scopeBar || !svgHost) return;
+
+      scopeBar.innerHTML =
+        '<button class="grade-pill ' + (trendScope === 'ALL' ? 'active' : '') + '" onclick="setTrendScope(\'ALL\')">Todos los grados (General)</button>' +
+        GRADES.map((g) =>
+          '<button class="grade-pill ' + (trendScope === g.code ? 'active' : '') + '" onclick="setTrendScope(\'' + g.code + '\')"><span class="grade-dot" style="background:' + g.dot + '"></span>' + g.grade + ' (' + g.code + ')</button>'
+        ).join('');
+
+      const data = getScopedTrends();
+      const seriesMeta = [
+        { key: 'participacion', label: 'Participación', color: '#1d4ed8', area: 'rgba(29,78,216,0.12)' },
+        { key: 'autonomia', label: 'Estudio autónomo', color: '#059669', area: 'rgba(5,150,105,0.12)' },
+        { key: 'investigacion', label: 'Investigación', color: '#d97706', area: 'rgba(217,119,6,0.12)' }
+      ];
+
+      summaryHost.innerHTML = seriesMeta.map((m) => {
+        const arr = data[m.key];
+        const sum = arr.reduce((a, b) => a + b, 0);
+        const sem6 = arr[5] || 0;
+        return '<div class="trend-kpi">' +
+          '<div>' +
+            '<div class="trend-kpi-label"><span class="grade-dot" style="background:' + m.color + '"></span>' + m.label + '</div>' +
+            '<div class="trend-kpi-val mono">' + sum + '</div>' +
+          '</div>' +
+          '<span class="trend-delta mono">Sem 6: ' + sem6 + '</span>' +
+        '</div>';
+      }).join('');
+
+      legendHost.innerHTML = seriesMeta.map((m) =>
+        '<button type="button" class="legend-btn ' + (trendVisible[m.key] ? '' : 'off') + '" onclick="toggleTrendSeries(\'' + m.key + '\')">' +
+          '<span class="grade-dot" style="background:' + m.color + '"></span>' + m.label +
+        '</button>'
+      ).join('');
+
+      const W = 760, H = 240, padL = 44, padR = 24, padT = 18, padB = 34;
+      const chartW = W - padL - padR, chartH = H - padT - padB;
+      const activeVals = [0];
+      seriesMeta.forEach((m) => { if (trendVisible[m.key]) activeVals.push(...data[m.key]); });
+      const maxVal = Math.max(10, Math.ceil(Math.max(...activeVals) * 1.2));
+
+      const xFor = (i) => padL + (i * chartW) / 5;
+      const yFor = (v) => padT + chartH - (v / maxVal) * chartH;
+
+      let gridHtml = '';
+      for (let g = 0; g <= 4; g++) {
+        const val = Math.round((maxVal * g) / 4);
+        const y = yFor(val);
+        gridHtml += '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="#e2e8f0" stroke-dasharray="4 4" />';
+        gridHtml += '<text x="' + (padL - 8) + '" y="' + (y + 4) + '" text-anchor="end" font-size="11" fill="#64748b" font-family="JetBrains Mono, monospace">' + val + '</text>';
+      }
+      for (let i = 0; i < 6; i++) {
+        gridHtml += '<text x="' + xFor(i) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="#475569">Sem ' + (i + 1) + '</text>';
+      }
+
+      let pathsHtml = '';
+      let dotsHtml = '';
+      seriesMeta.forEach((m) => {
+        if (!trendVisible[m.key]) return;
+        const arr = data[m.key];
+        const pts = arr.map((v, i) => xFor(i).toFixed(1) + ',' + yFor(v).toFixed(1));
+        const areaPath = 'M ' + xFor(0).toFixed(1) + ',' + (padT + chartH) + ' L ' + pts.join(' L ') + ' L ' + xFor(5).toFixed(1) + ',' + (padT + chartH) + ' Z';
+        const linePath = 'M ' + pts.join(' L ');
+        pathsHtml += '<path d="' + areaPath + '" fill="' + m.area + '" />';
+        pathsHtml += '<path d="' + linePath + '" fill="none" stroke="' + m.color + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />';
+        arr.forEach((v, i) => {
+          dotsHtml += '<circle class="trend-dot" data-week="' + i + '" cx="' + xFor(i).toFixed(1) + '" cy="' + yFor(v).toFixed(1) + '" r="6" fill="#ffffff" stroke="' + m.color + '" stroke-width="2.8" style="cursor:pointer;" />';
+        });
+      });
+
+      svgHost.innerHTML = '<svg class="trend-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Gráfico semanal de Participación, Estudio autónomo e Investigación">' + gridHtml + pathsHtml + dotsHtml + '</svg>';
+
+      svgHost.querySelectorAll('.trend-dot').forEach((dot) => {
+        const weekIdx = Number(dot.getAttribute('data-week')) || 0;
+        dot.addEventListener('mouseenter', (evt) => showTrendTooltip(weekIdx, evt));
+        dot.addEventListener('mousemove', (evt) => showTrendTooltip(weekIdx, evt));
+        dot.addEventListener('touchstart', (evt) => showTrendTooltip(weekIdx, evt), { passive: true });
+        dot.addEventListener('mouseleave', hideTrendTooltip);
+      });
+    }
+
+    function getStudentByScanCode(raw) {
+      const c = (raw || '').trim().toLowerCase();
+      return state.students.find((s) =>
+        s.cardCode.toLowerCase() === c ||
+        maskCodeDigits(s.cardCode).toLowerCase() === c ||
+        s.id.toLowerCase() === c ||
+        (s.nfcUid && s.nfcUid.toLowerCase() === c)
+      );
+    }
+    function syncScanStreak() {
+      const s = getStudentByScanCode(document.getElementById('scanCodeInput').value);
+      document.getElementById('streakBadge').textContent = s ? 'Racha: ' + (s.autoStreak || 0) + '/3' : 'Racha: --/3';
+    }
+    function recordLog(st, delta, label) {
+      const nowIso = new Date().toISOString();
+      st.logs = st.logs || [];
+      st.logs.unshift({ delta, label, timestamp: nowIso });
+      state.pendingLogs.push({ timestamp: nowIso, cardCode: st.cardCode, name: st.name, gradeCode: st.gradeCode, groupName: st.groupName, delta, label, balanceAfter: st.xp });
+    }
+    function applyScannedCard() {
+      if (!guardTeacher()) return;
+      const s = getStudentByScanCode(document.getElementById('scanCodeInput').value);
+      if (!s) { showToast('No encontramos ese código.', 'warn'); return; }
+      if (s.status !== 'Activa') { showToast('Tarjeta congelada por acuerdo grupal.', 'error'); return; }
+      const mode = document.getElementById('scanMode').value;
+      let d = 5, lbl = 'Participación asertiva', trendCat = 'participacion';
+      if (mode === 'auto_15') {
+        s.autoStreak = (s.autoStreak || 0) + 1;
+        trendCat = 'autonomia';
+        if (s.autoStreak >= 3) { d = 30; lbl = 'Bono 3.ª práctica x2'; s.autoStreak = 0; }
+        else { d = 15; lbl = 'Práctica autónoma'; }
+      } else if (mode === 'streak_30') { d = 30; lbl = 'Bono 3.ª práctica x2'; s.autoStreak = 0; trendCat = 'autonomia'; }
+      else if (mode === 'home_15') { d = 15; lbl = 'Investigación previa en casa'; trendCat = 'investigacion'; }
+      else if (mode === 'team_20') { d = 20; lbl = 'Reto y roles grupales'; trendCat = null; }
+      s.xp = Math.max(0, (Number(s.xp) || 0) + d);
+      s.eventsCount = (s.eventsCount || 0) + 1;
+      if (trendCat) recordTrendHit(s.gradeCode, trendCat);
+      recordLog(s, d, lbl);
+      saveState(); renderAll(); syncScanStreak();
+      showToast(s.name + ': +' + d + ' XP (' + lbl + ').', 'success');
+    }
+    function undoLastMove() {
+      if (!guardTeacher()) return;
+      const s = getStudentByScanCode(document.getElementById('scanCodeInput').value);
+      if (!s || !(s.logs && s.logs.length)) { showToast('No existe un movimiento reciente en esta tarjeta.', 'warn'); return; }
+      const last = s.logs.shift();
+      s.xp = Math.max(0, s.xp - last.delta);
+      if (last.delta > 0) s.eventsCount = Math.max(0, (s.eventsCount || 0) - 1);
+      saveState(); renderAll(); syncScanStreak();
+      showToast('La docente revirtió "' + last.label + '" en ' + s.name + '.', 'info');
+    }
+
+    function toggleSelect(id, ch) {
+      if (ch) selectedIds.add(id); else selectedIds.delete(id);
+      document.getElementById('selectedCount').textContent = selectedIds.size + ' seleccionados';
+    }
+    function selectGroupByName(gName) {
+      state.students.filter((s) => s.gradeCode === activeGrade && s.groupName === gName).forEach((s) => selectedIds.add(s.id));
+      renderDocente();
+    }
+    function selectAllInGrade(m) {
+      state.students.filter((s) => s.gradeCode === activeGrade).forEach((s) => { if (m) selectedIds.add(s.id); else selectedIds.delete(s.id); });
+      renderDocente();
+    }
+
+    function registerTeacherRedemption(s, benefit, cost) {
+      const g = GRADES.find((x) => x.code === s.gradeCode);
+      const prevXp = Number(s.xp) || 0;
+      const newXp = prevXp - cost;
+      const folio = generateFolio();
+      const nowIso = new Date().toISOString();
+      s.xp = newXp;
+      state.redemptions.unshift({
+        folio,
+        timestamp: nowIso,
+        studentId: s.id,
+        cardCode: s.cardCode,
+        name: s.name,
+        gradeCode: s.gradeCode,
+        grade: g ? g.grade : s.gradeCode,
+        groupName: s.groupName,
+        benefit,
+        costXp: -cost,
+        previousBalance: prevXp,
+        newBalance: newXp,
+        origin: 'Docente',
+        deliveryStatus: 'Entregado',
+        observation: 'Registrado en Panel Docente'
+      });
+      recordLog(s, -cost, 'Canje (Docente): ' + benefit);
+    }
+
+    function quickGroupDeltaByName(gName, d, r) {
+      if (!guardTeacher()) return;
+      let c = 0;
+      state.students.forEach((s) => {
+        if (s.gradeCode === activeGrade && s.groupName === gName && s.status === 'Activa') {
+          s.xp = Math.max(0, (Number(s.xp) || 0) + d);
+          if (d > 0) s.eventsCount = (s.eventsCount || 0) + 1;
+          recordLog(s, d, r);
+          c++;
+        }
+      });
+      saveState(); renderAll();
+      showToast(r + ': +' + d + ' XP en ' + c + ' estudiante(s).', 'success');
+    }
+
+    function quickGroupRedeemByName(gName, benefit, cost) {
+      if (!guardTeacher()) return;
+      let ok = 0, skipped = 0;
+      state.students.forEach((s) => {
+        if (s.gradeCode === activeGrade && s.groupName === gName && s.status === 'Activa') {
+          if ((Number(s.xp) || 0) >= cost) { registerTeacherRedemption(s, benefit, cost); ok++; }
+          else { skipped++; }
+        }
+      });
+      saveState(); renderAll();
+      showToast(ok + ' canje(s) aplicado(s) (-' + cost + ' XP).' + (skipped > 0 ? ' ' + skipped + ' no alcanzó el tope de ' + cost + ' XP.' : ''), ok > 0 ? 'success' : 'warn');
+    }
+
+    function applyRedemptionBatch(benefit, cost) {
+      if (!guardTeacher()) return;
+      if (!selectedIds.size) { showToast('Selecciona al menos un estudiante.', 'warn'); return; }
+      let ok = 0, skipped = 0;
+      state.students.forEach((s) => {
+        if (selectedIds.has(s.id) && s.status === 'Activa') {
+          if ((Number(s.xp) || 0) >= cost) { registerTeacherRedemption(s, benefit, cost); ok++; }
+          else { skipped++; }
+        }
+      });
+      saveState(); renderAll();
+      showToast(ok + ' canje(s) de "' + benefit + '" registrado(s).' + (skipped > 0 ? ' ' + skipped + ' no alcanzó el tope mínimo (' + cost + ' XP).' : ''), ok > 0 ? 'success' : 'warn');
+    }
+
+    function toggleGroupFreezeByName(gName) {
+      if (!guardTeacher()) return;
+      const ms = state.students.filter((s) => s.gradeCode === activeGrade && s.groupName === gName);
+      const ns = ms.some((m) => m.status !== 'Activa') ? 'Activa' : 'Congelada';
+      ms.forEach((m) => { m.status = ns; });
+      saveState(); renderAll();
+      showToast('Estado de ' + gName + ': ' + ns + '.', 'info');
+    }
+
+    function applyDelta(d, r, trendCat) {
+      if (!guardTeacher()) return;
+      if (!selectedIds.size) { showToast('Selecciona al menos un estudiante.', 'warn'); return; }
+      let c = 0, skipped = 0;
+      state.students.forEach((s) => {
+        if (selectedIds.has(s.id) && s.status === 'Activa') {
+          if (d < 0 && (Number(s.xp) || 0) < Math.abs(d)) { skipped++; return; }
+          s.xp = Math.max(0, (Number(s.xp) || 0) + d);
+          if (d > 0) s.eventsCount = (s.eventsCount || 0) + 1;
+          if (trendCat) recordTrendHit(s.gradeCode, trendCat);
+          recordLog(s, d, r);
+          c++;
+        }
+      });
+      saveState(); renderAll();
+      showToast(r + ': ' + (d > 0 ? '+' : '') + d + ' XP en ' + c + ' estudiante(s).' + (skipped > 0 ? ' ' + skipped + ' sin saldo suficiente.' : ''), c > 0 ? 'success' : 'warn');
+    }
+
+    function applyAutonomousBatch() {
+      if (!guardTeacher()) return;
+      if (!selectedIds.size) { showToast('Selecciona al menos un estudiante.', 'warn'); return; }
+      let b = 0;
+      state.students.forEach((s) => {
+        if (selectedIds.has(s.id) && s.status === 'Activa') {
+          s.autoStreak = (s.autoStreak || 0) + 1;
+          const d = s.autoStreak >= 3 ? 30 : 15;
+          const l = s.autoStreak >= 3 ? 'Bono 3.ª práctica x2' : 'Práctica autónoma';
+          if (s.autoStreak >= 3) { s.autoStreak = 0; b++; }
+          s.xp = Math.max(0, (Number(s.xp) || 0) + d);
+          s.eventsCount = (s.eventsCount || 0) + 1;
+          recordTrendHit(s.gradeCode, 'autonomia');
+          recordLog(s, d, l);
+        }
+      });
+      saveState(); renderAll();
+      showToast(b > 0 ? 'Práctica autónoma aplicada con ' + b + ' bono(s) x2 (+30 XP).' : 'Práctica autónoma (+15 XP) registrada.', 'success');
+    }
+
+    function applyCustomDelta() {
+      const d = Number(document.getElementById('customDelta').value);
+      if (!d) { showToast('Ingresa un número distinto de 0.', 'warn'); return; }
+      applyDelta(d, document.getElementById('customReason').value.trim() || 'Ajuste docente');
+    }
+
+    function saveDriveUrls() {
+      state.sheetUrl = document.getElementById('sheetUrlInput').value.trim() || DEFAULT_SHEET_URL;
+      state.scriptUrl = document.getElementById('scriptUrl').value.trim();
+      saveState();
+      bindSheetLinks();
+      renderDriveInfo();
+      showToast('VerLab guardó las URLs de Google Sheets y Apps Script.', 'success');
+    }
+
+    async function syncToSheet() {
+      if (!guardTeacher()) return;
+      if (!state.scriptUrl) { showToast('Guarda primero tu URL de Apps Script (/exec).', 'warn'); return; }
+      try {
+        await fetch(state.scriptUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            prize: state.prize,
+            students: state.students,
+            movementLogs: state.pendingLogs,
+            redemptions: state.redemptions
+          })
+        });
+        state.pendingLogs = [];
+        state.lastSync = new Date().toLocaleString('es-CO');
+        saveState(); renderDriveInfo();
+        showToast('VerLab envió tarjetas, historial y canjes al Excel de Google Drive.', 'success');
+      } catch (_) {
+        showToast('Error de conexión con Apps Script. Revisa la URL.', 'error');
+      }
+    }
+
+    async function pullFromSheet() {
+      if (!guardTeacher()) return;
+      if (!state.scriptUrl) { showToast('Guarda primero tu URL de Apps Script (/exec).', 'warn'); return; }
+      try {
+        const res = await fetch(state.scriptUrl);
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.students)) {
+          state.students = data.students;
+          if (Array.isArray(data.redemptions)) state.redemptions = data.redemptions;
+          if (data.prize) state.prize = data.prize;
+          state.lastSync = new Date().toLocaleString('es-CO');
+          saveState(); renderAll();
+          showToast('VerLab cargó ' + data.students.length + ' tarjetas y ' + (state.redemptions || []).length + ' canje(s) desde Excel.', 'success');
+        } else {
+          showToast('La respuesta del Excel no contiene registros válidos.', 'warn');
+        }
+      } catch (_) {
+        showToast('No logramos leer desde Apps Script. Revisa los permisos de la Web App.', 'error');
+      }
+    }
+
+    function downloadPublishableHtml() {
+      // Clona el documento y restablece el estado visual inicial antes de exportar
+      const clone = document.documentElement.cloneNode(true);
+      ['consulta', 'docente', 'rankings', 'estadisticas', 'drive'].forEach((v) => {
+        const sec = clone.querySelector('#view-' + v);
+        if (sec) sec.style.display = v === 'consulta' ? '' : 'none';
+      });
+      clone.querySelectorAll('.nav-btn').forEach((b) => {
+        b.classList.toggle('active', b.getAttribute('data-view') === 'consulta');
+      });
+      const tBtn = clone.querySelector('#teacherBtn');
+      if (tBtn) { tBtn.textContent = 'Modo Docente'; tBtn.classList.remove('unlocked'); }
+      const nfcBtn = clone.querySelector('#nfcTopBtn');
+      if (nfcBtn) nfcBtn.classList.remove('scanning');
+      const nfcLbl = clone.querySelector('#nfcTopLabel');
+      if (nfcLbl) nfcLbl.textContent = 'Contacto NFC';
+      const toastEl = clone.querySelector('#toast');
+      if (toastEl) toastEl.className = 'toast';
+      const lookupRes = clone.querySelector('#lookupResult');
+      if (lookupRes) lookupRes.innerHTML = '';
+      clone.querySelectorAll('.modal-backdrop').forEach((m) => m.classList.remove('open'));
+
+      let htmlContent = '<!DOCTYPE html>\n' + clone.outerHTML;
+      // Incrusta tus URLs guardadas para que cualquier celular o tablet se sincronice de inmediato
+      const targetSheet = (state.sheetUrl || DEFAULT_SHEET_URL).trim();
+      const targetScript = (state.scriptUrl || DEFAULT_SCRIPT_URL).trim();
+      htmlContent = htmlContent.replace(
+        /const DEFAULT_SHEET_URL = [^;]+;/,
+        'const DEFAULT_SHEET_URL = ' + JSON.stringify(targetSheet) + ';'
+      );
+      htmlContent = htmlContent.replace(
+        /const DEFAULT_SCRIPT_URL = [^;]+;/,
+        'const DEFAULT_SCRIPT_URL = ' + JSON.stringify(targetScript) + ';'
+      );
+
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'index.html';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('index.html descargado y listo para publicar en GitHub Pages o Netlify.', 'success');
+    }
+
+    // Sincronización silenciosa al abrir la página pública desde celular o tablet
+    async function autoLoadFromCloud() {
+      const url = (state.scriptUrl || DEFAULT_SCRIPT_URL).trim();
+      if (!url) return;
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.students)) {
+          state.students = data.students;
+          if (Array.isArray(data.redemptions)) state.redemptions = data.redemptions;
+          if (data.prize) state.prize = data.prize;
+          state.students.forEach((s) => {
+            if (s.nfcUid) {
+              state.nfcGroupLinks[normalizeUid(s.nfcUid)] = {
+                gradeCode: s.gradeCode,
+                groupName: s.groupName,
+                cardCode: s.cardCode
+              };
+            }
+          });
+          state.lastSync = new Date().toLocaleString('es-CO');
+          saveState();
+          renderAll();
+        }
+      } catch (_) {
+        // Si no hay conexión, mantiene los datos locales sin interrumpir al usuario
+      }
+    }
+
+    function copyAppsScript() {
+      copyTextSafe(APPS_SCRIPT_CODE, 'Código.gs copiado al portapapeles.');
+    }
+
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'verlab_respaldo.json'; a.click();
+      URL.revokeObjectURL(url);
+      showToast('Respaldo JSON descargado.', 'success');
+    }
+
+    function importBackupJSON(e) {
+      if (!guardTeacher()) return;
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const p = JSON.parse(String(r.result));
+          if (!p || !Array.isArray(p.students)) throw new Error();
+          p.sheetUrl = p.sheetUrl || DEFAULT_SHEET_URL;
+          p.redemptions = p.redemptions || [];
+          p.pendingLogs = p.pendingLogs || [];
+          p.nfcGroupLinks = p.nfcGroupLinks || {};
+          p.trends = p.trends || emptyTrends();
+          state = p; saveState(); renderAll();
+          showToast('Respaldo JSON restaurado.', 'success');
+        } catch (_) {
+          showToast('Archivo JSON no válido.', 'error');
+        }
+      };
+      r.readAsText(f);
+    }
+
+    function openResetConfirm() { if (!guardTeacher()) return; document.getElementById('resetConfirmBox').style.display = 'block'; }
+    function closeResetConfirm() { document.getElementById('resetConfirmBox').style.display = 'none'; }
+    function confirmResetEmptyData() {
+      if (!guardTeacher()) return;
+      const prevSheet = state.sheetUrl || DEFAULT_SHEET_URL;
+      const prevScript = state.scriptUrl || DEFAULT_SCRIPT_URL;
+      state = emptyState();
+      state.sheetUrl = prevSheet;
+      state.scriptUrl = prevScript;
+      selectedIds.clear();
+      currentLookupStudentId = null;
+      pendingRedeemOptionKey = null;
+      lastVoucher = null;
+      highlightedGroupKey = null;
+      saveState(); closeResetConfirm(); renderAll();
+      showToast('Base vaciada correctamente (0 estudiantes y 0 XP).', 'info');
+    }
+
+    function exportCSV() {
+      const rows = [['ID', 'Codigo_NFC', 'Chip_UID', 'Serie', 'Grado', 'Grupo', 'Estudiante', 'XP_Total', 'Estado', 'Racha_Autonoma', 'Evidencias']];
+      state.students.forEach((s) => {
+        const g = GRADES.find((x) => x.code === s.gradeCode);
+        rows.push([s.id, s.cardCode, s.nfcUid || '', s.gradeCode, g ? g.grade : s.gradeCode, s.groupName, s.name, s.xp, s.status, s.autoStreak || 0, s.eventsCount || 0]);
+      });
+      const blob = new Blob(['\uFEFF' + rows.map((r) => r.map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'verlab_banco_de_puntos.csv'; a.click();
+      URL.revokeObjectURL(url);
+      showToast('Archivo CSV exportado para Excel.', 'success');
+    }
+
+    function exportRedemptionsCSV() {
+      const rows = [['Folio', 'Fecha', 'ID_Estudiante', 'Codigo_NFC', 'Estudiante', 'Serie', 'Grado', 'Grupo', 'Beneficio', 'Costo_XP', 'Saldo_Anterior', 'Saldo_Final', 'Origen', 'Estado_Entrega', 'Observacion']];
+      (state.redemptions || []).forEach((r) => {
+        rows.push([r.folio, r.timestamp, r.studentId, r.cardCode, r.name, r.gradeCode, r.grade, r.groupName, r.benefit, r.costXp, r.previousBalance, r.newBalance, r.origin, r.deliveryStatus, r.observation || '']);
+      });
+      const blob = new Blob(['\uFEFF' + rows.map((r) => r.map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'verlab_canjes_estudiantes.csv'; a.click();
+      URL.revokeObjectURL(url);
+      showToast('Archivo CSV de canjes exportado para Excel.', 'success');
+    }
+
+    function renderDriveInfo() {
+      document.getElementById('sheetUrlInput').value = state.sheetUrl || DEFAULT_SHEET_URL;
+      document.getElementById('scriptUrl').value = state.scriptUrl || DEFAULT_SCRIPT_URL;
+      document.getElementById('syncStatusText').textContent = state.lastSync
+        ? 'Última sincronización: ' + state.lastSync + ' · Movimientos en cola: ' + (state.pendingLogs || []).length + ' · Canjes guardados: ' + (state.redemptions || []).length
+        : 'Pulsa "Abrir Google Sheet" para abrir tu Excel en Drive o pega tu URL de Apps Script.';
+    }
+
+    function renderAll() {
+      bindSheetLinks();
+      document.getElementById('prizeDisplay').textContent = state.prize;
+      document.getElementById('seriesSwatches').innerHTML = GRADES.map((g) => {
+        const masked = maskCodeDigits('678 · ' + g.code + '01 · 01');
+        return '<div class="nfc-card-visual" style="background:' + g.grad + ';" onclick="selectCardForLookup(\'' + masked + '\', \'' + g.code + '\')">' +
+          '<div class="nfc-card-top"><div class="nfc-card-chip"></div><span class="nfc-card-serie">Serie ' + g.code + '</span></div>' +
+          '<div><div class="nfc-card-code mono">' + masked + '</div><div class="nfc-card-sub">' + g.grade + ' · ' + g.color + '</div></div>' +
+        '</div>';
+      }).join('');
+      if (currentLookupStudentId) renderLookupPanel();
+      renderRankings();
+      renderDocente();
+      renderStats();
+      renderDriveInfo();
+    }
+
+    // Inicialización segura
+    document.getElementById('appsScriptPreview').textContent = APPS_SCRIPT_CODE;
+    suggestNextCardCode();
+    setWhyTab('problematica', document.querySelector('.why-tab[data-why="problematica"]'));
+    renderAll();
+    checkUrlNfcParams();
+    autoLoadFromCloud();
+  </script>
+</body>
+</html>
